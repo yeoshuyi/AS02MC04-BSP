@@ -1,0 +1,11 @@
+# make -C tests jtag_axi, 2026-12-06T13:47:44Z, Vivado 2025.1, TCK 6 MHz
+BSP-BUILD: as02mc04_jtag_axi_bridge WNS=5.952 WHS=0.007 bitstream=examples/jtag_axi_bridge/build/as02mc04_jtag_axi_bridge.bit
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: single write/read                  ok
+INFO: burst write, single reads (order)  ok
+INFO: burst read (order)                 ok
+INFO: burst across 4 KiB boundary        ok
+INFO: memtest 64 KiB random              ok
+INFO: memtest throughput                 1.2 s for 64 KiB write + read (108.6 KiB/s)
+INFO: alias at +64 KiB                   ok
+PASS: jtag_axi

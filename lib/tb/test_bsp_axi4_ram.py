@@ -1,0 +1,133 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 AS02MC04-BSP contributors
+"""cocotb tests for bsp_axi4_ram."""
+from __future__ import annotations
+
+import random
+import sys
+from pathlib import Path
+
+import cocotb
+from cocotb.clock import Clock
+from cocotb.triggers import ClockCycles, RisingEdge
+from cocotbext.axi import AxiBus, AxiMaster
+
+BYTES = 4096
+
+
+async def setup(dut, master: bool = True) -> AxiMaster | None:
+    cocotb.start_soon(Clock(dut.clk, 10, unit="ns").start())
+    dut.rst.value = 1
+    axi = AxiMaster(AxiBus.from_prefix(dut, "s_axi"), dut.clk, dut.rst) if master else None
+    if not master:
+        for sig in ("awvalid", "wvalid", "bready", "arvalid", "rready"):
+            getattr(dut, f"s_axi_{sig}").value = 0
+    await ClockCycles(dut.clk, 5)
+    dut.rst.value = 0
+    await ClockCycles(dut.clk, 2)
+    return axi
+
+
+@cocotb.test()
+async def single_word_roundtrip(dut):
+    axi = await setup(dut)
+    await axi.write(0x40, (0xDEADBEEF).to_bytes(4, "little"))
+    assert (await axi.read(0x40, 4)).data == (0xDEADBEEF).to_bytes(4, "little")
+
+
+@cocotb.test()
+async def incr_bursts_random(dut):
+    axi = await setup(dut)
+    model = bytearray((await axi.read(0, BYTES)).data)  # RAM contents persist between tests
+    rng = random.Random(1)
+    for _ in range(40):
+        length = rng.randint(1, 1024)
+        addr = rng.randrange(0, BYTES - length)
+        data = bytes(rng.getrandbits(8) for _ in range(length))
+        await axi.write(addr, data)
+        model[addr:addr + length] = data
+    for _ in range(40):
+        length = rng.randint(1, 1024)
+        addr = rng.randrange(0, BYTES - length)
+        assert (await axi.read(addr, length)).data == bytes(model[addr:addr + length])
+
+
+@cocotb.test()
+async def narrow_transfers_and_strobes(dut):
+    axi = await setup(dut)
+    await axi.write(0x100, bytes(range(16)))
+    await axi.write(0x101, b"\xAA\xBB", size=0)       # two 1-byte beats
+    await axi.write(0x106, b"\xCC\xDD", size=1)       # one 2-byte beat
+    expect = bytearray(range(16))
+    expect[1:3] = b"\xAA\xBB"
+    expect[6:8] = b"\xCC\xDD"
+    assert (await axi.read(0x100, 16)).data == bytes(expect)
+    assert (await axi.read(0x101, 3, size=0)).data == bytes(expect[1:4])
+
+
+@cocotb.test()
+async def address_aliases_modulo_size(dut):
+    axi = await setup(dut)
+    await axi.write(0x10, b"\x11\x22\x33\x44")
+    assert (await axi.read(0x8000_0010, 4)).data == b"\x11\x22\x33\x44"
+
+
+async def raw_burst(dut, write: bool, addr: int, burst: int, words: list[int]) -> list[int]:
+    """Drive one 32-bit burst by hand (cocotbext-axi only issues INCR)."""
+    p = "aw" if write else "ar"
+    getattr(dut, f"s_axi_{p}id").value = 1
+    getattr(dut, f"s_axi_{p}addr").value = addr
+    getattr(dut, f"s_axi_{p}len").value = len(words) - 1
+    getattr(dut, f"s_axi_{p}size").value = 2
+    getattr(dut, f"s_axi_{p}burst").value = burst
+    getattr(dut, f"s_axi_{p}valid").value = 1
+    await RisingEdge(dut.clk)
+    while not int(getattr(dut, f"s_axi_{p}ready").value):
+        await RisingEdge(dut.clk)
+    getattr(dut, f"s_axi_{p}valid").value = 0
+    out = []
+    if write:
+        dut.s_axi_wstrb.value = 0xF
+        for i, w in enumerate(words):
+            dut.s_axi_wdata.value = w
+            dut.s_axi_wlast.value = int(i == len(words) - 1)
+            dut.s_axi_wvalid.value = 1
+            await RisingEdge(dut.clk)
+            while not int(dut.s_axi_wready.value):
+                await RisingEdge(dut.clk)
+        dut.s_axi_wvalid.value = 0
+        dut.s_axi_bready.value = 1
+        await RisingEdge(dut.clk)
+        while not int(dut.s_axi_bvalid.value):
+            await RisingEdge(dut.clk)
+        assert int(dut.s_axi_bid.value) == 1
+        dut.s_axi_bready.value = 0
+    else:
+        dut.s_axi_rready.value = 1
+        while len(out) < len(words):
+            await RisingEdge(dut.clk)
+            if int(dut.s_axi_rvalid.value):
+                out.append(int(dut.s_axi_rdata.value))
+                assert int(dut.s_axi_rlast.value) == (len(out) == len(words))
+                assert int(dut.s_axi_rid.value) == 1
+        dut.s_axi_rready.value = 0
+    await RisingEdge(dut.clk)
+    return out
+
+
+@cocotb.test()
+async def wrap_and_fixed_bursts(dut):
+    await setup(dut, master=False)
+    # WRAP x4 starting at 0x208 inside the 16-byte window 0x200..0x20F: beats go to 0x208, 0x20C, 0x200, 0x204.
+    await raw_burst(dut, True, 0x208, 0b10, [0xA, 0xB, 0xC, 0xD])
+    assert await raw_burst(dut, False, 0x200, 0b01, [0] * 4) == [0xC, 0xD, 0xA, 0xB]
+    # FIXED: every beat hits the same word, so the last one wins.
+    await raw_burst(dut, True, 0x300, 0b00, [1, 2, 3])
+    assert await raw_burst(dut, False, 0x300, 0b00, [0] * 2) == [3, 3]
+
+
+def test_bsp_axi4_ram() -> None:
+    sys.path.insert(0, str(Path(__file__).parent))
+    from sim_runner import ROOT, run
+    run("bsp_axi4_ram", [ROOT / "lib/rtl/bsp_axi4_ram.sv"], "test_bsp_axi4_ram", Path(__file__).parent,
+        {"BYTES": BYTES})
