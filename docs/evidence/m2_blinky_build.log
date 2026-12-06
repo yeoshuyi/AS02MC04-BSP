@@ -1,0 +1,3 @@
+# make -C examples/blinky, Vivado 2025.1, xcku3p-ffvb676-1-e
+BSP-BUILD: as02mc04_blinky WNS=5.396 WHS=0.028 bitstream=examples/blinky/build/as02mc04_blinky.bit
+critical warnings: 0
