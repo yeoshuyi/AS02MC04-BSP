@@ -13,6 +13,10 @@ module IBUFDS (input wire I, input wire IB, output wire O);
     assign O = I;
 endmodule
 
+module IBUF (input wire I, output wire O);
+    assign O = I;
+endmodule
+
 module BUFG (input wire I, output wire O);
     assign O = I;
 endmodule
@@ -129,6 +133,36 @@ module gt_sfp #(
     output wire [1:0]   gtpowergood_out, output wire [1:0] gtytxn_out, output wire [1:0] gtytxp_out,
     output wire [1:0]   rxoutclk_out, output wire [1:0] rxpmaresetdone_out, output wire [1:0] rxprgdivresetdone_out,
     output wire [1:0]   txpmaresetdone_out, output wire [1:0] txprgdivresetdone_out
+);
+endmodule
+
+module xdma_0 (
+    input  wire sys_clk, input wire sys_clk_gt, input wire sys_rst_n, output wire user_lnk_up,
+    output wire [7:0] pci_exp_txp, output wire [7:0] pci_exp_txn,
+    input  wire [7:0] pci_exp_rxp, input wire [7:0] pci_exp_rxn,
+    output wire axi_aclk, output wire axi_aresetn,
+    input  wire [0:0] usr_irq_req, output wire [0:0] usr_irq_ack,
+    output wire msi_enable, output wire [2:0] msi_vector_width,
+    input  wire m_axi_awready, input wire m_axi_wready, input wire [3:0] m_axi_bid,
+    input  wire [1:0] m_axi_bresp, input wire m_axi_bvalid, input wire m_axi_arready,
+    input  wire [3:0] m_axi_rid, input wire [255:0] m_axi_rdata, input wire [1:0] m_axi_rresp,
+    input  wire m_axi_rlast, input wire m_axi_rvalid,
+    output wire [3:0] m_axi_awid, output wire [63:0] m_axi_awaddr, output wire [7:0] m_axi_awlen,
+    output wire [2:0] m_axi_awsize, output wire [1:0] m_axi_awburst, output wire [2:0] m_axi_awprot,
+    output wire m_axi_awvalid, output wire m_axi_awlock, output wire [3:0] m_axi_awcache,
+    output wire [255:0] m_axi_wdata, output wire [31:0] m_axi_wstrb, output wire m_axi_wlast,
+    output wire m_axi_wvalid, output wire m_axi_bready,
+    output wire [3:0] m_axi_arid, output wire [63:0] m_axi_araddr, output wire [7:0] m_axi_arlen,
+    output wire [2:0] m_axi_arsize, output wire [1:0] m_axi_arburst, output wire [2:0] m_axi_arprot,
+    output wire m_axi_arvalid, output wire m_axi_arlock, output wire [3:0] m_axi_arcache,
+    output wire m_axi_rready,
+    output wire [31:0] m_axil_awaddr, output wire [2:0] m_axil_awprot, output wire m_axil_awvalid,
+    input  wire m_axil_awready, output wire [31:0] m_axil_wdata, output wire [3:0] m_axil_wstrb,
+    output wire m_axil_wvalid, input wire m_axil_wready, input wire m_axil_bvalid,
+    input  wire [1:0] m_axil_bresp, output wire m_axil_bready, output wire [31:0] m_axil_araddr,
+    output wire [2:0] m_axil_arprot, output wire m_axil_arvalid, input wire m_axil_arready,
+    input  wire [31:0] m_axil_rdata, input wire [1:0] m_axil_rresp, input wire m_axil_rvalid,
+    output wire m_axil_rready
 );
 endmodule
 
