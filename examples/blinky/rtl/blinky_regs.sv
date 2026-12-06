@@ -59,9 +59,6 @@ module blinky_regs #(
     logic [63:0] uptime;
     logic [31:0] uptime_hi_latched;
 
-    // Only word offsets 0x00..0xFC are decoded; upper and byte-lane address bits are ignored.
-    wire unused_addr_bits = &{1'b0, s_axil_awaddr[31:8], s_axil_awaddr[1:0], s_axil_araddr[31:8], s_axil_araddr[1:0]};
-
     assign led_value    = led_ctrl[8:0];
     assign led_override = led_ctrl[31];
 

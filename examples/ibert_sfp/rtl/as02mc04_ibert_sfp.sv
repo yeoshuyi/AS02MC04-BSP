@@ -26,9 +26,9 @@ module as02mc04_ibert_sfp (
     IBUFDS ibufds_sys (.I(clk_100m_p), .IB(clk_100m_n), .O(clk_100m_ibuf));
     BUFG   bufg_sys   (.I(clk_100m_ibuf), .O(clk));
 
-    wire sfp_refclk, sfp_refclk_odiv2_unused;
+    wire sfp_refclk;
     IBUFDS_GTE4 #(.REFCLK_HROW_CK_SEL(2'b00)) ibufds_sfp_ref (
-        .I(sfp_refclk_p), .IB(sfp_refclk_n), .CEB(1'b0), .O(sfp_refclk), .ODIV2(sfp_refclk_odiv2_unused)
+        .I(sfp_refclk_p), .IB(sfp_refclk_n), .CEB(1'b0), .O(sfp_refclk), .ODIV2()
     );
 
     ibert_0 ibert_i (
@@ -46,8 +46,6 @@ module as02mc04_ibert_sfp (
         div <= div + 1'b1;
     end
     assign led_hb = div[26];
-
-    wire unused_ok = &{1'b0, sfp_refclk_odiv2_unused};
 
 endmodule
 

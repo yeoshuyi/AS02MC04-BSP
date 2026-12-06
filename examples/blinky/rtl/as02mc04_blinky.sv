@@ -49,35 +49,33 @@ module as02mc04_blinky (
 
     // GT reference clocks: ODIV2 = O (REFCLK_HROW_CK_SEL 00) into the fabric through BUFG_GT.
     wire sfp_ref_odiv2, sfp_ref_clk, pcie_ref_odiv2, pcie_ref_clk;
-    wire sfp_ref_o_unused, pcie_ref_o_unused;
 
     IBUFDS_GTE4 #(.REFCLK_HROW_CK_SEL(2'b00)) ibufds_sfp_ref (
-        .I(sfp_refclk_p), .IB(sfp_refclk_n), .CEB(1'b0), .O(sfp_ref_o_unused), .ODIV2(sfp_ref_odiv2)
+        .I(sfp_refclk_p), .IB(sfp_refclk_n), .CEB(1'b0), .O(), .ODIV2(sfp_ref_odiv2)
     );
     BUFG_GT bufg_gt_sfp_ref (
         .I(sfp_ref_odiv2), .CE(1'b1), .CEMASK(1'b0), .CLR(1'b0), .CLRMASK(1'b0), .DIV(3'd0), .O(sfp_ref_clk)
     );
 
     IBUFDS_GTE4 #(.REFCLK_HROW_CK_SEL(2'b00)) ibufds_pcie_ref (
-        .I(pcie_refclk_p), .IB(pcie_refclk_n), .CEB(1'b0), .O(pcie_ref_o_unused), .ODIV2(pcie_ref_odiv2)
+        .I(pcie_refclk_p), .IB(pcie_refclk_n), .CEB(1'b0), .O(), .ODIV2(pcie_ref_odiv2)
     );
     BUFG_GT bufg_gt_pcie_ref (
         .I(pcie_ref_odiv2), .CE(1'b1), .CEMASK(1'b0), .CLR(1'b0), .CLRMASK(1'b0), .DIV(3'd0), .O(pcie_ref_clk)
     );
 
     // ------------------------------------------------------------------ measurements
-    logic [31:0] freq_sfp, freq_pcie, upd_sfp, upd_pcie;
+    logic [31:0] freq_sfp, freq_pcie, upd_sfp;
 
     bsp_freq_counter #(.GATE_CYCLES(100_000_000)) freq_sfp_i (
         .ref_clk(clk), .ref_rst(rst), .meas_clk(sfp_ref_clk), .count(freq_sfp), .updates(upd_sfp)
     );
     bsp_freq_counter #(.GATE_CYCLES(100_000_000)) freq_pcie_i (
-        .ref_clk(clk), .ref_rst(rst), .meas_clk(pcie_ref_clk), .count(freq_pcie), .updates(upd_pcie)
+        .ref_clk(clk), .ref_rst(rst), .meas_clk(pcie_ref_clk), .count(freq_pcie), .updates()
     );
 
     wire [31:0] build_id;
-    wire        usr_cfgclk_unused, usr_datavalid_unused;
-    USR_ACCESSE2 usr_access_i (.CFGCLK(usr_cfgclk_unused), .DATA(build_id), .DATAVALID(usr_datavalid_unused));
+    USR_ACCESSE2 usr_access_i (.CFGCLK(), .DATA(build_id), .DATAVALID());
 
     // Board inputs: [0] btn_reset, [1] pcie_perst_n, [3:2] sfp_mod_abs, [5:4] sfp_los, [7:6] sfp_tx_fault
     logic [7:0] gpio_raw, gpio_sync;
@@ -89,12 +87,6 @@ module as02mc04_blinky (
     // SYSMON: bank VCCO monitoring. DONT_TOUCH because no outputs are used and it would be optimised away.
     // INIT_41: continuous sequence mode. INIT_42: DCLK/32 ADC clock.
     // INIT_46: include VUSER0..1 in the sequence. INIT_48: calibration, temperature, VCCINT, VCCAUX, VCCBRAM.
-    wire [15:0] sysmon_do_unused, sysmon_alm_unused, sysmon_adc_unused;
-    wire [5:0]  sysmon_ch_unused;
-    wire [4:0]  sysmon_mux_unused;
-    wire        sysmon_drdy_unused, sysmon_eoc_unused, sysmon_eos_unused, sysmon_busy_unused, sysmon_ot_unused;
-    wire        sysmon_jb_unused, sysmon_jl_unused, sysmon_jm_unused;
-    wire        sysmon_sclts_unused, sysmon_sdats_unused, sysmon_smbts_unused;
 
     (* DONT_TOUCH = "TRUE" *) SYSMONE4 #(
         .INIT_41(16'h2000),
@@ -106,19 +98,18 @@ module as02mc04_blinky (
         .SYSMON_VUSER2_BANK(0),  .SYSMON_VUSER2_MONITOR("NONE"),
         .SYSMON_VUSER3_BANK(0),  .SYSMON_VUSER3_MONITOR("NONE")
     ) sysmon_i (
-        .DCLK(clk), .DEN(1'b0), .DWE(1'b0), .DADDR(8'h00), .DI(16'h0000), .DO(sysmon_do_unused),
-        .DRDY(sysmon_drdy_unused), .RESET(1'b0), .CONVST(1'b0), .CONVSTCLK(1'b0),
+        .DCLK(clk), .DEN(1'b0), .DWE(1'b0), .DADDR(8'h00), .DI(16'h0000), .DO(),
+        .DRDY(), .RESET(1'b0), .CONVST(1'b0), .CONVSTCLK(1'b0),
         .VP(1'b0), .VN(1'b0), .VAUXP(16'h0000), .VAUXN(16'h0000),
-        .I2C_SCLK(1'b0), .I2C_SDA(1'b0), .I2C_SCLK_TS(sysmon_sclts_unused), .I2C_SDA_TS(sysmon_sdats_unused),
-        .SMBALERT_TS(sysmon_smbts_unused), .ALM(sysmon_alm_unused), .OT(sysmon_ot_unused),
-        .ADC_DATA(sysmon_adc_unused), .CHANNEL(sysmon_ch_unused), .MUXADDR(sysmon_mux_unused),
-        .EOC(sysmon_eoc_unused), .EOS(sysmon_eos_unused), .BUSY(sysmon_busy_unused),
-        .JTAGBUSY(sysmon_jb_unused), .JTAGLOCKED(sysmon_jl_unused), .JTAGMODIFIED(sysmon_jm_unused)
+        .I2C_SCLK(1'b0), .I2C_SDA(1'b0), .I2C_SCLK_TS(), .I2C_SDA_TS(),
+        .SMBALERT_TS(), .ALM(), .OT(),
+        .ADC_DATA(), .CHANNEL(), .MUXADDR(),
+        .EOC(), .EOS(), .BUSY(),
+        .JTAGBUSY(), .JTAGLOCKED(), .JTAGMODIFIED()
     );
 
     // ------------------------------------------------------------------ JTAG-to-AXI4-Lite + registers
     wire [31:0] axil_awaddr, axil_wdata, axil_araddr, axil_rdata;
-    wire [2:0]  axil_awprot_unused, axil_arprot_unused;
     wire [3:0]  axil_wstrb;
     wire [1:0]  axil_bresp, axil_rresp;
     wire        axil_awvalid, axil_awready, axil_wvalid, axil_wready, axil_bvalid, axil_bready;
@@ -126,11 +117,11 @@ module as02mc04_blinky (
 
     jtag_axi_0 jtag_axi_i (
         .aclk(clk), .aresetn(!rst),
-        .m_axi_awaddr(axil_awaddr), .m_axi_awprot(axil_awprot_unused), .m_axi_awvalid(axil_awvalid),
+        .m_axi_awaddr(axil_awaddr), .m_axi_awprot(), .m_axi_awvalid(axil_awvalid),
         .m_axi_awready(axil_awready), .m_axi_wdata(axil_wdata), .m_axi_wstrb(axil_wstrb),
         .m_axi_wvalid(axil_wvalid), .m_axi_wready(axil_wready), .m_axi_bresp(axil_bresp),
         .m_axi_bvalid(axil_bvalid), .m_axi_bready(axil_bready), .m_axi_araddr(axil_araddr),
-        .m_axi_arprot(axil_arprot_unused), .m_axi_arvalid(axil_arvalid), .m_axi_arready(axil_arready),
+        .m_axi_arprot(), .m_axi_arvalid(axil_arvalid), .m_axi_arready(axil_arready),
         .m_axi_rdata(axil_rdata), .m_axi_rresp(axil_rresp), .m_axi_rvalid(axil_rvalid), .m_axi_rready(axil_rready)
     );
 
@@ -179,8 +170,6 @@ module as02mc04_blinky (
             sfp_led = ~gpio_sync[3:2];
         end
     end
-
-    wire unused_ok = &{1'b0, upd_pcie, sfp_ref_o_unused, pcie_ref_o_unused};
 
 endmodule
 

@@ -5,3 +5,8 @@
 lint_off -rule PROCASSINIT
 // One file holds many primitive stubs.
 lint_off -rule DECLFILENAME -file "*xilinx_stubs.sv"
+// Unused primitive/IP outputs are left explicitly open with `.PORT()`, as in AMD's example designs.
+lint_off -rule PINCONNECTEMPTY
+// AXI slaves decode only the address bits they implement; the rest are ignored by design.
+lint_off -rule UNUSEDSIGNAL -file "*blinky_regs.sv" -match "*s_axil_?raddr*"
+lint_off -rule UNUSEDSIGNAL -file "*blinky_regs.sv" -match "*s_axil_awaddr*"
