@@ -1,0 +1,8 @@
+List of CLB Tiles
+CLEM_X59Y204
+CLEL_R_X59Y204
+
+List of Congested Nets
+ibert_i/inst/QUAD0.u_q/CH[1].u_ch/U_PATTERN_HANDLER/chk80.patchk80/data_r2[33]
+ibert_i/inst/QUAD0.u_q/CH[1].u_ch/U_PATTERN_HANDLER/chk80.patchk80/data_r1_reg_n_5057_[35]
+

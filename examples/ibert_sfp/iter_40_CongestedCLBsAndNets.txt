@@ -1,0 +1,8 @@
+List of CLB Tiles
+CLEM_X56Y233
+CLEL_R_X56Y233
+CLEM_X54Y222
+CLEL_R_X54Y222
+
+List of Congested Nets
+

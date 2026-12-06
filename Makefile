@@ -58,7 +58,7 @@ lint-gen:
 lint-sv:
 	@set -e; for f in $(LIB_SV); do $(VERILATOR_LINT) $$f --top-module $$(basename $$f .sv); done
 	@set -e; for ex in $(EXAMPLES); do \
-	    top=$$(sed -n 's/^TOP := //p' examples/$$ex/Makefile); \
+	    top=$$(sed -n 's/^TOP *:= *//p' examples/$$ex/Makefile); \
 	    $(VERILATOR_LINT) $(LIB_SV) examples/$$ex/rtl/*.sv --top-module $$top; done
 	@echo "lint-sv: $(words $(LIB_SV)) library module(s), $(words $(EXAMPLES)) example(s) clean"
 

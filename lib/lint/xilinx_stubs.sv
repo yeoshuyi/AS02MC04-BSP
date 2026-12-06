@@ -68,6 +68,16 @@ module jtag_axi_0 (
 );
 endmodule
 
+module ibert_0 (
+    output wire [3:0] txn_o, output wire [3:0] txp_o, input wire [3:0] rxn_i, input wire [3:0] rxp_i,
+    input wire gtrefclk0_i, input wire gtrefclk1_i, input wire gtnorthrefclk0_i, input wire gtnorthrefclk1_i,
+    input wire gtsouthrefclk0_i, input wire gtsouthrefclk1_i, input wire gtrefclk00_i, input wire gtrefclk10_i,
+    input wire gtrefclk01_i, input wire gtrefclk11_i, input wire gtnorthrefclk00_i, input wire gtnorthrefclk10_i,
+    input wire gtnorthrefclk01_i, input wire gtnorthrefclk11_i, input wire gtsouthrefclk00_i,
+    input wire gtsouthrefclk10_i, input wire gtsouthrefclk01_i, input wire gtsouthrefclk11_i, input wire clk
+);
+endmodule
+
 `default_nettype wire
 /* verilator lint_on UNDRIVEN */
 /* verilator lint_on UNUSEDPARAM */
