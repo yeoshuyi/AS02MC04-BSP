@@ -121,8 +121,8 @@ def render_markdown(groups: dict[str, list[dict[str, str]]]) -> str:
         "",
         "| Item | Result | Evidence |",
         "|---|---|---|",
-        "| VCCO of HD banks 86 and 87 (all LEDs, button, PERST#, SFP sideband, I2C, SMBus) | **3.28 V**, so LVCMOS33 is correct. "
-        "The LVCMOS18 in `as02mc04_hack` board files is wrong. | [m2_clocks.log](evidence/m2_clocks.log) |",
+        ("| VCCO of HD banks 86 and 87 (all LEDs, button, PERST#, SFP sideband, I2C, SMBus) | **3.28 V**, so LVCMOS33 is "
+         "correct. The LVCMOS18 in `as02mc04_hack` board files is wrong. | [m2_clocks.log](evidence/m2_clocks.log) |"),
         "| 100 MHz system clock (E18/D18) | 99.998 MHz | [m2_clocks.log](evidence/m2_clocks.log) |",
         "| 156.25 MHz SFP reference clock (K7/K6) | 156.249 MHz | [m2_clocks.log](evidence/m2_clocks.log) |",
         "| PCIe reference clock (T7/T6) | comes from the host slot only; absent on a bench riser | [m2_clocks.log](evidence/m2_clocks.log) |",
