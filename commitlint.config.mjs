@@ -1,3 +1,5 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 AS02MC04-BSP contributors
 // Mirrors .githooks/commit-msg (the local source of truth). Used by CI.
 export default {
   extends: ['@commitlint/config-conventional'],

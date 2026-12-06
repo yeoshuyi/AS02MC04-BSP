@@ -1,3 +1,5 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 AS02MC04-BSP contributors
 name: commitlint
 on:
   pull_request:
