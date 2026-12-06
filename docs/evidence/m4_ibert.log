@@ -1,0 +1,16 @@
+# make -C tests ibert (IBERT_MIN_BITS=1e12), 2026-12-06T13:34:59Z, Vivado 2025.1, near-end PMA loopback, PRBS-31, SFP cages empty
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: === line rate 10.3125 Gb/s ===
+INFO: QPLL0      LOCKED
+INFO: SFP0       error injection -> 1 error(s) counted
+INFO: SFP1       error injection -> 1 error(s) counted
+INFO: SFP0       X0Y15  status=10.318 Gbps  bits=1.048e+12 errors=0 BER<9.54e-13  ok
+INFO: SFP1       X0Y14  status=10.312 Gbps  bits=1.048e+12 errors=0 BER<9.54e-13  ok
+INFO: === line rate 25.0 Gb/s ===
+INFO: QPLL0      LOCKED
+INFO: SFP0       error injection -> 1 error(s) counted
+INFO: SFP1       error injection -> 1 error(s) counted
+INFO: SFP0       X0Y15  status=25.000 Gbps  bits=1.018e+12 errors=0 BER<9.82e-13  ok
+INFO: SFP1       X0Y14  status=25.000 Gbps  bits=1.020e+12 errors=0 BER<9.81e-13  ok
+INFO: Temperature 33.2 C
+PASS: ibert
