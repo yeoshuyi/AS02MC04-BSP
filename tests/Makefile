@@ -5,6 +5,7 @@
 #   make device-info   identity, config status, SYSMON rails (no programming)
 #   make clocks        program blinky; check 100 / 156.25 / 100 MHz clocks and bank VCCO
 #   make ibert         GTY bit-error-ratio test of both SFP lanes, internal loopback (~5 min)
+#   make jtag_axi      JTAG-to-AXI4 bridge: single, burst, 4 KiB-crossing and 64 KiB memory tests
 
 SHELL := /bin/bash
 ROOT  := $(abspath ..)
@@ -12,7 +13,7 @@ VIVADO_SETTINGS ?= /tools/Xilinx/2025.1/Vivado/settings64.sh
 VIVADO = source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -nolog -notrace
 FILTER = grep -E '^(INFO: [^[]|PASS|FAIL|BSP)'
 
-.PHONY: device-info clocks ibert
+.PHONY: device-info clocks ibert jtag_axi
 
 device-info:
 	@$(VIVADO) -source device_info.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
@@ -24,3 +25,7 @@ clocks:
 ibert:
 	@$(MAKE) -s -C $(ROOT)/examples/ibert_sfp
 	@$(VIVADO) -source ibert.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
+
+jtag_axi:
+	@$(MAKE) -s -C $(ROOT)/examples/jtag_axi_bridge
+	@$(VIVADO) -source jtag_axi.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
