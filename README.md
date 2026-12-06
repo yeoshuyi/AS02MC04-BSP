@@ -71,7 +71,7 @@ make flash-boot                                                      # reconfigu
 | JTAG-to-AXI4 memory-mapped bridge example | ✅ |
 | 10G / 25G Ethernet example, own MAC + PCS (both cages, near-end loopback, zero frame loss) | ✅ |
 | PCIe DMA example | 📋 |
-| I2C EEPROM / SYSMON / on-chip memory examples | 📋 |
+| I2C EEPROMs / SYSMON / 512 KiB UltraRAM over AXI (board_mgmt) | ✅ |
 | Vivado board files | 📋 |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
@@ -105,8 +105,9 @@ No code was copied from them.
 | [`examples/ibert_sfp`](examples/ibert_sfp) | GTY bit-error-ratio test of both SFP lanes at 10.3125 and 25.0 Gb/s |
 | [`examples/jtag_axi_bridge`](examples/jtag_axi_bridge) | JTAG-to-AXI4 master and an AXI4 RAM, scripted from Vivado Tcl |
 | [`examples/eth_sfp`](examples/eth_sfp) | 10GBASE-R / 25GBASE-R Ethernet: own MAC + PCS, frame generator and checker, both cages |
+| [`examples/board_mgmt`](examples/board_mgmt) | 512 KiB UltraRAM over AXI4, read-only I2C (FRU EEPROMs, SMBus, SFP modules), SYSMON over AXI4-Lite |
 
-More examples (PCIe DMA, I2C, SYSMON) are planned; see [Status](#status).
+A PCIe DMA example is planned; see [Status](#status).
 
 ## Repository layout
 
