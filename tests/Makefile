@@ -8,6 +8,9 @@
 #   make jtag_axi      JTAG-to-AXI4 bridge: single, burst, 4 KiB-crossing and 64 KiB memory tests
 #   make eth10g        10GBASE-R MAC/PCS on both SFP lanes in near-end PMA loopback (~1 min)
 #   make eth25g        the same at 25GBASE-R
+#   make eeprom        read-only I2C: bus scans, FRU EEPROMs read twice, SFP module presence
+#   make mem           512 KiB UltraRAM write/read-back over JTAG-to-AXI4
+#   make sysmon        temperature and supplies over AXI4-Lite -> DRP, compared with JTAG readings
 
 SHELL := /bin/bash
 ROOT  := $(abspath ..)
@@ -15,7 +18,7 @@ VIVADO_SETTINGS ?= /tools/Xilinx/2025.1/Vivado/settings64.sh
 VIVADO = source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -nolog -notrace
 FILTER = grep -E '^(INFO: [^[]|PASS|FAIL|BSP)'
 
-.PHONY: device-info clocks ibert jtag_axi eth10g eth25g
+.PHONY: device-info clocks ibert jtag_axi eth10g eth25g eeprom mem sysmon
 
 device-info:
 	@$(VIVADO) -source device_info.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
@@ -35,3 +38,7 @@ jtag_axi:
 eth10g eth25g: eth%:
 	@$(MAKE) -s -C $(ROOT)/examples/eth_sfp build/$*/as02mc04_eth_sfp.bit
 	@$(VIVADO) -source eth_sfp.tcl -tclargs $* 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
+
+eeprom mem sysmon:
+	@$(MAKE) -s -C $(ROOT)/examples/board_mgmt
+	@$(VIVADO) -source board_mgmt.tcl -tclargs $@ 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}

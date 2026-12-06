@@ -1,0 +1,10 @@
+# make -C tests sysmon   (2026-12-06T22:49Z, Vivado 2025.1)
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: temperature, AXI vs JTAG                     ok  28.0 C vs 27.7 C
+INFO: VCCINT, AXI vs JTAG                          ok  0.852 V vs 0.850 V
+INFO: VCCAUX, AXI vs JTAG                          ok  1.810 V vs 1.808 V
+INFO: VCCBRAM, AXI vs JTAG                         ok  0.852 V vs 0.850 V
+INFO: VCCO bank 86                                 ok  3.285 V (3.3 V expected)
+INFO: VCCO bank 87                                 ok  3.282 V (3.3 V expected)
+PASS: board_mgmt sysmon
+exit=0

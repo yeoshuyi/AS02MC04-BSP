@@ -1,0 +1,12 @@
+# make -C tests eeprom   (2026-12-06T22:43Z, Vivado 2025.1)
+BSP-BUILD: as02mc04_board_mgmt WNS=5.405 WHS=0.004 bitstream=examples/board_mgmt/build/as02mc04_board_mgmt.bit
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: register block identity                      ok  
+INFO: local I2C scan                               ok  devices: 0x51
+INFO: local I2C EEPROM 0x51 read twice             ok  1-byte pointer, 256 bytes, sum 0xff00
+INFO: SMBus scan                                   ok  devices: 0x50
+INFO: SMBus EEPROM 0x50 read twice                 ok  1-byte pointer, 256 bytes, sum 0x3556
+INFO: SFP0 module EEPROM answers only if present   ok  cage empty
+INFO: SFP1 module EEPROM answers only if present   ok  cage empty
+PASS: board_mgmt eeprom
+exit=0

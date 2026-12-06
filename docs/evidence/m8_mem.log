@@ -1,0 +1,6 @@
+# make -C tests mem   (2026-12-06T22:48Z, Vivado 2025.1)
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: UltraRAM 512 KiB write/read, pattern 1       ok  errors=0 (10.0 s, 102 KiB/s both ways)
+INFO: UltraRAM 512 KiB write/read, pattern 2       ok  errors=0 (10.8 s, 95 KiB/s both ways)
+PASS: board_mgmt mem
+exit=0
