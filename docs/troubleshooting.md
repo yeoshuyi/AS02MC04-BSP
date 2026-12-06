@@ -88,3 +88,33 @@ or move loops into a Tcl constraints file read with `read_xdc -unmanaged`.
 *Observed.* `create_hw_axi_txn -len N` with N > 1 fails on a JTAG-to-AXI master configured for AXI4-Lite.
 `bsp::axi::use` reads the master's `PROTOCOL` and makes `bsp::axi::read/write` split into single beats.
 
+## PCIe
+
+### XDMA ignores the quad selection and uses quad 227
+*Observed.* In the XDMA (and PCIe4) IP, `select_quad` is a disabled parameter until `mode_selection Advanced`
+and `en_gt_selection true` are set. Vivado ignores the change with only a warning (IP_Flow 19-3374), and the
+core lands on the SFP quad. `examples/pcie_dma/ip/xdma_0.tcl` sets both first.
+
+### Link trains at x4, x1 or not at all
+*Reported* ([fox_charon](https://www.cnblogs.com/foxcharon/p/23519658),
+[Chester Gillon](https://gist.github.com/Chester-Gillon/765d6286b1c34c7dc26a7b4c4dd0c48c)). Edge lane 0 is on GTY
+X0Y7, the top channel of quad 225, so the IP needs lane order `Top`. With the default order the lanes are
+reversed. PCIe lane reversal then usually gives a degraded width or no link. Some hosts' slots or risers also
+carry only x4. Check with `lspci -vv` (`LnkSta`).
+
+### "BUFG_GT I pin should not be driven by another BUFG_GT" (DRC REQP-1849)
+*Observed.* The XDMA core buffers `sys_clk` with its own BUFG_GT. Connect `IBUFDS_GTE4.ODIV2` straight to
+`sys_clk`, without a BUFG_GT of your own.
+
+### The card is not found after loading a bitstream over JTAG
+The host enumerates PCIe at boot. After `make program`, run `echo 1 | sudo tee /sys/bus/pci/rescan`, or
+warm-reboot. A configuration loaded over JTAG usually survives a warm reboot (the slot stays powered),
+but not a power cycle. PERST# (A9) resets
+the PCIe core only; it does not reconfigure the FPGA.
+
+## Thermal
+
+### The card runs hot on a bench
+The passive heatsink is designed for server airflow. On an open bench, use a fan for long transceiver
+tests. `make device-info` and `make -C tests sysmon` fail when the die is above 85 °C.
+
