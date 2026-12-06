@@ -71,3 +71,20 @@ the fractional-N QPLL setting.
 ### IBERT design fails timing by ~3 ns
 *Observed.* The paths are RXOUTCLK/TXOUTCLK → `clk_100m` inside the IBERT core. Declare the system clock and the SFP
 reference clock as asynchronous clock groups, as `examples/ibert_sfp/ibert_sfp.xdc` does.
+
+### The transceiver wizard rejects 25.78125 Gb/s with the 156.25 MHz reference
+*Observed.* `gtwizard_ultrascale` reports no valid QPLL setting when the line rate and reference clock are set
+together. 25.78125 Gb/s is 156.25 MHz × 165, which needs a feedback divider of 82.5 (fractional-N). Set the line
+rate first, then `TX/RX_QPLL_FRACN_NUMERATOR = 8388608` (0.5 × 2^24), then the reference clock, as
+`examples/eth_sfp/ip/gt_sfp.tcl` does.
+
+## Vivado
+
+### `foreach` in an XDC file
+*Observed.* XDC files accept only a subset of Tcl: `foreach` and `proc` are rejected. Write one constraint per line,
+or move loops into a Tcl constraints file read with `read_xdc -unmanaged`.
+
+### "Protocol 'AXI4-Lite' does not support bursts"
+*Observed.* `create_hw_axi_txn -len N` with N > 1 fails on a JTAG-to-AXI master configured for AXI4-Lite.
+`bsp::axi::use` reads the master's `PROTOCOL` and makes `bsp::axi::read/write` split into single beats.
+
