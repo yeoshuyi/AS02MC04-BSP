@@ -18,18 +18,18 @@ VIVADO_BATCH = bash -c 'source $(VIVADO_SETTINGS) >/dev/null && vivado -mode bat
 VERILATOR_LINT = verilator --lint-only --quiet -Wall lib/lint/verilator.vlt lib/lint/xilinx_stubs.sv -y lib/rtl
 LIB_SV   := $(wildcard lib/rtl/*.sv)
 EXAMPLES := $(patsubst examples/%/Makefile,%,$(wildcard examples/*/Makefile))
-TCL      := $(shell find scripts tests examples board -name '*.tcl' -not -path '*/build/*' 2>/dev/null)
+TCL      := $(shell find scripts tests examples board -name '*.tcl' -not -path '*/build/*' -not -path '*/.Xil/*' 2>/dev/null)
 
 VIVADO_ARGS = source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -nolog -notrace
 
-.PHONY: help hw-scan device-info lint lint-tcl lint-gen lint-sv sim flash-backup flash-boot
+.PHONY: help hw-scan device-info lint lint-tcl lint-gen lint-links lint-sv sim flash-backup flash-boot
 
 help:
 	@echo "make hw-scan       list JTAG cables/devices and find the AS02MC04"
 	@echo "make device-info   read IDCODE, DNA, config status, SYSMON (non-destructive)"
 	@echo "make flash-backup FLASH_BACKUP=<file.bin>   read the whole QSPI flash (flash is not modified)"
 	@echo "make flash-boot    reconfigure the FPGA from flash and report boot status"
-	@echo "make lint          Tcl syntax, generated board files up to date, Verilator lint"
+	@echo "make lint          Tcl syntax, generated files, Markdown links, Verilator lint"
 	@echo "make sim           cocotb testbenches (needs .venv, see docs/dependencies.md)"
 	@echo "Variables: JTAG_SERIAL=$(or $(JTAG_SERIAL),<auto>) JTAG_FREQ=$(JTAG_FREQ) VIVADO_SETTINGS=$(VIVADO_SETTINGS)"
 
@@ -46,7 +46,10 @@ flash-backup:
 flash-boot:
 	@$(VIVADO_ARGS) -source scripts/flash.tcl -tclargs boot 2>&1 | grep -E '^(INFO: [^[]|BSP|PASS|FAIL|ERROR)'; exit $${PIPESTATUS[0]}
 
-lint: lint-tcl lint-gen lint-sv
+lint: lint-tcl lint-gen lint-links lint-sv
+
+lint-links:
+	@python3 scripts/check_links.py
 
 lint-tcl:
 	@python3 scripts/check_tcl.py $(TCL)
