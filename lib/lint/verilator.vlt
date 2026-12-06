@@ -10,5 +10,7 @@ lint_off -rule PINCONNECTEMPTY
 // AXI slaves decode only the address bits they implement; the rest are ignored by design.
 lint_off -rule UNUSEDSIGNAL -file "*_regs.sv" -match "*s_axil_?raddr*"
 lint_off -rule UNUSEDSIGNAL -file "*_regs.sv" -match "*s_axil_awaddr*"
+// Library AXI4-Lite slaves use only the address, data and strobe bits their registers implement.
+lint_off -rule UNUSEDSIGNAL -file "*bsp_axil_*.sv" -match "*s_axil_*"
 // Loops in shared functions (e.g. CRC) fold away when an instance ties an input to a constant.
 lint_off -rule UNUSEDLOOP
