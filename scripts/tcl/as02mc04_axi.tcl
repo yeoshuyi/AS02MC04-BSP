@@ -3,8 +3,8 @@
 #
 # Small helpers around Vivado's hw_axi commands for designs with an AMD JTAG-to-AXI master.
 # Load a design first (bsp::open_board + program), then:
-#   bsp::axi::use ?index?                 pick the JTAG-to-AXI master (default: the first); an AXI4-Lite
-#                                         master gets single-beat transfers only
+#   bsp::axi::use ?index|lite|full?       pick the JTAG-to-AXI master by position (default: the first)
+#                                         or protocol; an AXI4-Lite master gets single-beat transfers
 #   bsp::axi::read  addr ?words?          -> list of 32-bit words (INCR burst when words > 1)
 #   bsp::axi::write addr words            write a list of 32-bit words (INCR burst when > 1)
 #   bsp::axi::memtest base bytes ?seed?   write/read-back random data in bursts, returns error count
@@ -16,10 +16,18 @@ namespace eval bsp::axi {
     variable max_beats 256
 }
 
-proc bsp::axi::use {{index 0}} {
+proc bsp::axi::use {{which 0}} {
     variable master
-    set master [lindex [get_hw_axis] $index]
-    if {$master eq ""} { bsp::die "no JTAG-to-AXI master in the loaded design" }
+    if {[string is integer -strict $which]} {
+        set master [lindex [get_hw_axis] $which]
+    } else {
+        set master ""
+        foreach m [get_hw_axis] {
+            set lite [string match -nocase "*lite*" [get_property PROTOCOL $m]]
+            if {($which eq "lite") == $lite} { set master $m; break }
+        }
+    }
+    if {$master eq ""} { bsp::die "no JTAG-to-AXI master '$which' in the loaded design" }
     reset_hw_axi $master
     variable max_beats [expr {[string match -nocase "*lite*" [get_property PROTOCOL $master]] ? 1 : 256}]
     return $master
