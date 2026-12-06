@@ -19,3 +19,7 @@ results.xml
 .Xil/
 .venv/
 build/
+__pycache__/
+*.pyc
+*.result.xml
+clockInfo.txt

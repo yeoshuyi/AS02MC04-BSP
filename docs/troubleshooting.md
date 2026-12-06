@@ -40,3 +40,23 @@ They sit in HD banks 86 and 87, and SYSMON measured **VCCO = 3.28 V** on both
 ### PCIe reference clock missing on a bench riser
 *Observed.* REFCLK (T7/T6) comes from the host slot. On a powered riser without a host, the frequency counter on that
 input reads a few MHz of noise rather than 100 MHz. That is expected and not a board fault.
+
+## Flash
+
+### Flash readback differs between reads
+*Observed.* Five full readbacks of the 32 MiB flash over JTAG (Vivado indirect programming) gave five different files:
+- At **15 MHz** TCK, each read contained at most one short corrupted burst (0, 102 and 330 bytes).
+- At **6 MHz**, about 150 kB per read was wrong.
+
+This was reproducible, and the slower clock was worse. A per-byte 2-of-3 vote over the 15 MHz reads gave a
+consistent image ([evidence](evidence/m3_flash.log)). Always take three readbacks and use `scripts/flash_vote.py`.
+Programming is protected by Vivado's verify pass.
+
+### Factory image never falls back
+*Observed and reported.* The flash holds two factory bitstreams (`0x50` and `0x1001050`). Neither sets WBSTAR or
+issues IPROG, so the second is never loaded. Erasing only the first image therefore does not "boot the backup".
+It leaves the board unconfigured until JTAG or a new image is used.
+
+### Host fails POST with the card installed
+*Reported by the board owner (factory image).* See [flashing.md](flashing.md#why-a-host-can-fail-post-with-the-factory-image).
+Writing the BSP's POST-safe image (blinky, no PCIe core) to flash is the recommended first step.
