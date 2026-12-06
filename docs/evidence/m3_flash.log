@@ -1,0 +1,27 @@
+# M3 flash evidence, 2026-12-06, Vivado 2025.1, cable Digilent FT232H, board on bench riser
+## Factory backup (scripts/flash.tcl backup, then scripts/flash_vote.py)
+read 1 @15 MHz: 117 s, 330 bytes outvoted (one burst)
+read 2 @15 MHz: 117 s, 102 bytes outvoted (one burst)
+read 3 @ 6 MHz: 287 s, ~151k bytes corrupt (discarded)
+read 4 @ 6 MHz: 287 s, ~154k bytes corrupt (discarded)
+read 5 @15 MHz: 116 s, 0 bytes outvoted
+voted (reads 1,2,5): every byte agreed by >= 2 of 3; identical to read 5
+voted sha256: 2c5bd713d7bdc355447a375452add11eb774e8dd69d8a5c5f00cbfa992f28c10 (file kept offline, vendor image)
+## scripts/analyze_flash.py on the voted backup
+file      factory.bin  33554432 bytes  sha256 2c5bd713d7bdc355447a375452add11eb774e8dd69d8a5c5f00cbfa992f28c10
+non-0xFF  27417823 bytes (81.7 %)
+image 0   sync @ 0x00000050  ~16.78 MB  CMD 0x12 TIMER=0x00000000 WBSTAR=0x00000000 CMD NULL CMD RCRC COR1=0x00400000 IDCODE=0x04A63093 CMD 0x13 CMD 0x9 CMD WCFG CMD 0x2
+image 1   sync @ 0x01001050  ~15.43 MB  CMD 0x12 TIMER=0x00000000 WBSTAR=0x00000000 CMD NULL CMD RCRC COR1=0x00400000 IDCODE=0x04A63093 CMD 0x13 CMD 0x9 CMD WCFG
+## Program blinky (examples/blinky flash-image), TCK 15 MHz
+Program/Verify Operation successful (erase + program + verify 116 s)
+## make flash-boot (JTAG JPROGRAM -> reconfigure from QSPI)
+INFO: DONE pin       1
+INFO: CRC error      0
+INFO: BOOT_STATUS    0x00000001
+INFO: Boot fallback  0
+INFO: USR_ACCESS     0x3634be24
+INFO: WBSTAR         0x00000000
+INFO: AXI ID         0x41533032
+INFO: AXI FREQ_SFP   0x09502bba
+PASS: boot
+bitstream USR_ACCESS in as02mc04_blinky.bit = 0x3634be24 (matches); FREQ_SFP 0x09502bba = 156249018 Hz
