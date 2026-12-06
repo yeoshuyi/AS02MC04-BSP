@@ -1,0 +1,26 @@
+# make device-info, 2026-12-06T11:07:52Z, Vivado 2025.1, factory flash image loaded
+# DNA partially redacted
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+BSP: WARNING: debug-core scan failed (expected with the factory image): ERROR: [Labtools 27-3176] hw_server failed during internal command.
+INFO: Part                         xcku3p
+INFO: IDCODE                       0x04A63093
+INFO: Device DNA                   40020000XXXXXXXX4410E485
+INFO: USERCODE                     0xffffffff
+INFO: eFUSE USER                   00000000
+INFO: eFUSE SECURITY               00
+INFO: AES/RSA keys                 aes=0 rsa=0
+INFO: Mode pins M[2:0]             001 (Master SPI)
+INFO: CONFIG_STATUS                0x009279fc
+INFO: DONE pin                     1
+INFO: INIT_B pin                   1
+INFO: CRC error                    0
+INFO: BOOT_STATUS                  0x00000001
+INFO: Boot fallback                0
+INFO: WBSTAR                       0x00000000
+INFO: Temperature (C)              34.7
+INFO: VCCINT (V)                   0.847  ok (expected 0.825..0.876)
+INFO: VCCBRAM (V)                  0.850  ok (expected 0.825..0.876)
+INFO: VCCAUX (V)                   1.805  ok (expected 1.746..1.854)
+INFO: Speed grade is not encoded in a readable register. Enter the DNA at
+INFO:   https://2dbarcode.xilinx.com/scan (AMD Device Lookup) to decode it; see docs/troubleshooting.md.
+PASS: device_info

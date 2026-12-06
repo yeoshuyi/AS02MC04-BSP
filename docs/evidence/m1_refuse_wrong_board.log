@@ -1,0 +1,4 @@
+# make device-info JTAG_SERIAL=<XC7S25 cable>: must refuse (exit 2)
+BSP: target localhost:3121/xilinx_tcf/Digilent/210352BE7205A  TCK=6000000 Hz  chain: xc7s25=0x037C4093
+BSP-ERROR: target '210352BE7205' is not an AS02MC04 (need one XCKU3P, IDCODE 0x04A63093). Refusing to touch it.
+exit=2

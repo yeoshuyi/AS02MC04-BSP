@@ -1,0 +1,24 @@
+<!-- SPDX-License-Identifier: MIT -->
+# Troubleshooting and known behaviour
+
+This page collects board-specific quirks. Each entry says whether it was **observed** on our bench or is **reported** by others (with the source).
+
+## JTAG
+
+### "Reading intermittently wrong data from core" with the factory image
+*Observed.* The factory image contains debug cores on the BSCAN user chains (`XSDB_USER_BSCAN = 1,3`) that do not answer correctly.
+`refresh_hw_device` then fails with `[Xicom 50-38]` / `[Labtools 27-3176]`. This happens even at 3 MHz TCK, so it is not a signal-integrity issue.
+Configuration, eFUSE and SYSMON registers are still read correctly. `scripts/tcl/as02mc04_hw.tcl` treats this as a warning.
+It disappears once one of our own bitstreams is loaded.
+
+### openFPGALoader reads a wrong IDCODE
+*Observed.* `openFPGALoader -c digilent_hs2 --detect` returned `0x03fa39fa` on the same cable where Vivado reads `0x04A63093`, and lowering the frequency did not help.
+Use Vivado hw_server (all scripts here do). openFPGALoader lists the board as `alibaba_u3p`, so its expected cable or pinout may differ from ours.
+
+## Device identity
+
+### Speed grade: -1 or -2?
+*Reported conflict.* `as02mc04_hack` board files use `xcku3p-ffvb676-2-e`. A DNA lookup in [Chester Gillon's notes](https://gist.github.com/Chester-Gillon/765d6286b1c34c7dc26a7b4c4dd0c48c) reports **1E**,
+and Corundum/Taxi ports use `-1-e`. The speed grade is not in a JTAG-readable register. Run `make device-info`, then enter the DNA in
+[AMD Device Lookup](https://2dbarcode.xilinx.com/scan). **This BSP targets `xcku3p-ffvb676-1-e`**, which is safe on both grades.
+*Observed:* VCCINT = 0.850 V, so this is a standard part, not a -1L/-2L low-voltage part.

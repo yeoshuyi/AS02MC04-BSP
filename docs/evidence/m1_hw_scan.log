@@ -1,0 +1,4 @@
+# make hw-scan, 2026-12-06T11:08:00Z
+SCAN: localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  xcku3p  IDCODE=0x04A63093  <== AS02MC04 (XCKU3P)
+SCAN: localhost:3121/xilinx_tcf/Digilent/210352BE7205A  xc7s25  IDCODE=0x037C4093
+SCAN: 1 AS02MC04 board(s) found
