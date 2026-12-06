@@ -11,7 +11,7 @@
 [![SystemVerilog](https://img.shields.io/badge/language-SystemVerilog-8A2BE2.svg?style=flat-square)](lib/rtl)
 [![commitlint](https://img.shields.io/github/actions/workflow/status/yeoshuyi/AS02MC04-BSP/commitlint.yml?branch=main&label=commitlint&style=flat-square)](https://github.com/yeoshuyi/AS02MC04-BSP/actions/workflows/commitlint.yml)
 
-[Quick start](#quick-start) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Contributing](#contributing)
+[Quick start](#quick-start) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Attribution](ATTRIBUTION.md) · [Contributing](#contributing)
 
 </div>
 
@@ -128,6 +128,7 @@ docs/                     guides, sources and hardware evidence
 | [flashing.md](docs/flashing.md) | Backup, program, boot and restore the QSPI flash |
 | [troubleshooting.md](docs/troubleshooting.md) | Known problems and fixes |
 | [sources.md](docs/sources.md) | Community sources, licences and how each is used |
+| [ATTRIBUTION.md](ATTRIBUTION.md) | Credits for every project and article this BSP draws on |
 | [evidence/](docs/evidence) | Logs from runs on real hardware |
 
 ## Safety
@@ -148,7 +149,9 @@ include the log in `docs/evidence/`.
 
 ## Acknowledgements
 
-This BSP builds on community reverse-engineering of the AS02MC04. Thanks to:
+This BSP builds on community reverse-engineering of the AS02MC04. Every project and article it
+draws on is credited, with its licence and what we used, on the **[Attribution](ATTRIBUTION.md)**
+page. The main ones:
 
 - **Alex Forencich**, [Taxi](https://github.com/fpganinja/taxi) (AS02MC04 board constraints and device map)
 - **TiferKing**, [as02mc04_hack](https://github.com/TiferKing/as02mc04_hack) (Vivado board files and signal names)
@@ -157,8 +160,9 @@ This BSP builds on community reverse-engineering of the AS02MC04. Thanks to:
   **jyohukuchan**, [Alibaba-XCKU3P-FPGA-25G-and-RDMA](https://github.com/jyohukuchan/Alibaba-XCKU3P-FPGA-25G-and-RDMA) (Corundum ports)
 - **dkozel**, [Alibaba-Cloud-FPGA](https://github.com/dkozel/Alibaba-Cloud-FPGA) (collection of notes)
 - **controlpaths.com**, [AS02MC04 Kintex UltraScale+ NIC](https://www.controlpaths.com/2026/01/18/as02mc04-kintex-ultrascale-plus/) (SFP GT placement)
+- **fox_charon**, [cnblogs write-up](https://www.cnblogs.com/foxcharon/p/23519658) (factory flash layout)
 
-The full list, with licences and how each source is used, is in [docs/sources.md](docs/sources.md).
+The pinout source keys are defined in [docs/sources.md](docs/sources.md).
 
 ## License
 
