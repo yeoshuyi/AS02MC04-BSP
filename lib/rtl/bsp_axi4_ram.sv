@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 AS02MC04-BSP contributors
 //
-// AXI4 memory-mapped RAM slave (block RAM), for JTAG/PCIe masters and testbenches.
+// AXI4 memory-mapped RAM slave (block RAM or UltraRAM), for JTAG/PCIe masters and testbenches.
 // * INCR, FIXED and WRAP bursts up to 256 beats; narrow transfers (AxSIZE < data width) supported
 // * byte strobes; OKAY responses; IDs are echoed
 // * one read and one write burst in flight (independent channels, true dual-port RAM)
@@ -15,7 +15,8 @@ module bsp_axi4_ram #(
     parameter int unsigned DATA_W = 32,
     parameter int unsigned ADDR_W = 32,
     parameter int unsigned ID_W   = 1,
-    parameter int unsigned BYTES  = 65536   // power of two
+    parameter int unsigned BYTES  = 65536,     // power of two
+    parameter string       RAM_STYLE = "block" // "block" or "ultra" (UltraScale+ UltraRAM)
 ) (
     input  wire                 clk,
     input  wire                 rst,
@@ -77,8 +78,6 @@ module bsp_axi4_ram #(
         return incr;
     endfunction
 
-    (* ram_style = "block" *) logic [DATA_W-1:0] mem [WORDS];
-
     // ------------------------------------------------------------------ write channel
     typedef enum logic [1:0] {W_IDLE, W_DATA, W_RESP} wstate_t;
     wstate_t           wstate;
@@ -93,14 +92,6 @@ module bsp_axi4_ram #(
     assign s_axi_bresp   = 2'b00;
 
     wire [WORD_W-1:0] wword = waddr[LSB +: WORD_W];
-
-    always_ff @(posedge clk) begin
-        if (s_axi_wvalid && s_axi_wready) begin
-            for (int b = 0; b < STRB_W; b++) begin
-                if (s_axi_wstrb[b]) mem[wword][8*b +: 8] <= s_axi_wdata[8*b +: 8];
-            end
-        end
-    end
 
     always_ff @(posedge clk) begin
         case (wstate)
@@ -137,10 +128,6 @@ module bsp_axi4_ram #(
     assign s_axi_rlast   = rbeats == rlen;
 
     always_ff @(posedge clk) begin
-        if (rstate == R_ADDR) s_axi_rdata <= mem[raddr[LSB +: WORD_W]];
-    end
-
-    always_ff @(posedge clk) begin
         case (rstate)
             R_IDLE: if (s_axi_arvalid) begin
                 raddr     <= s_axi_araddr;
@@ -164,6 +151,35 @@ module bsp_axi4_ram #(
             default: rstate <= R_IDLE;
         endcase
         if (rst) rstate <= R_IDLE;
+    end
+
+    // ------------------------------------------------------------------ memory
+    // One write port and one registered read port. The style is a literal attribute in each branch,
+    // because synthesis tools do not accept a parameter there.
+    wire              mem_we = s_axi_wvalid && s_axi_wready;
+    wire              mem_re = rstate == R_ADDR;
+    wire [WORD_W-1:0] rword  = raddr[LSB +: WORD_W];
+
+    if (RAM_STYLE == "ultra") begin : g_ultra
+        (* ram_style = "ultra" *) logic [DATA_W-1:0] mem [WORDS];
+        always_ff @(posedge clk) begin
+            for (int b = 0; b < STRB_W; b++) begin
+                if (mem_we && s_axi_wstrb[b]) mem[wword][8*b +: 8] <= s_axi_wdata[8*b +: 8];
+            end
+        end
+        always_ff @(posedge clk) begin
+            if (mem_re) s_axi_rdata <= mem[rword];
+        end
+    end else begin : g_block
+        (* ram_style = "block" *) logic [DATA_W-1:0] mem [WORDS];
+        always_ff @(posedge clk) begin
+            for (int b = 0; b < STRB_W; b++) begin
+                if (mem_we && s_axi_wstrb[b]) mem[wword][8*b +: 8] <= s_axi_wdata[8*b +: 8];
+            end
+        end
+        always_ff @(posedge clk) begin
+            if (mem_re) s_axi_rdata <= mem[rword];
+        end
     end
 
 endmodule
