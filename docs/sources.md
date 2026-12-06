@@ -1,6 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Sources and attribution
 
+Credits, authors and licences for every project and article are on the [Attribution](../ATTRIBUTION.md) page. This page is the technical source-key table for the pinout.
+
 This BSP builds on community reverse-engineering of the AS02MC04. No vendor schematic or manual exists.
 Every source is listed below with its licence and how we use it. Pin numbers, clock frequencies and
 observed board behaviour are treated as facts. Each one is cross-checked and cited, and nothing is
@@ -15,7 +17,7 @@ copied verbatim unless the licence allows it.
 | `chester` | [Chester Gillon, "Notes about Alibaba Cloud AS02MC04 NIC Card"](https://gist.github.com/Chester-Gillon/765d6286b1c34c7dc26a7b4c4dd0c48c), constraints mirrored in [dkozel/Alibaba-Cloud-FPGA](https://github.com/dkozel/Alibaba-Cloud-FPGA/tree/main/external-docs/Chester-Gillon) | not stated | Facts only: clock pins, LEDs, QSPI flash part, PCIe enumeration behaviour, speed grade from DNA. |
 | `cupiad` | [Cupiad/Alibaba-AS02MC04](https://github.com/Cupiad/Alibaba-AS02MC04) | none | Facts only. Its XDC has every line commented out, so it is not counted towards "agreed". |
 | `quake0day` | [quake0day/alibaba-as02mc04-corundum](https://github.com/quake0day/alibaba-as02mc04-corundum) | none | Facts only: Corundum mqnic port, 2x10G SFP verified. |
-| `jyohukuchan` | [jyohukuchan/Alibaba-XCKU3P-FPGA-25G-and-RDMA](https://github.com/jyohukuchan/Alibaba-XCKU3P-FPGA-25G-and-RDMA) | not asserted | Facts only: native 25GbE verified against a ConnectX-4. |
+| `jyohukuchan` | [jyohukuchan/Alibaba-XCKU3P-FPGA-25G-and-RDMA](https://github.com/jyohukuchan/Alibaba-XCKU3P-FPGA-25G-and-RDMA) | BSD-2-Clause (`LICENSE` file) | Facts only: native 25GbE verified against a ConnectX-4. |
 | `oneb1ank` | [OneB1ank/pcileech-as02-3p](https://github.com/OneB1ank/pcileech-as02-3p) | GPL-3.0 | Facts only. Its constraints derive from Taxi, so it is not an independent source for the commented-out pins. |
 
 ## Other references
