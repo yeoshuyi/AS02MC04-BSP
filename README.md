@@ -72,7 +72,7 @@ make flash-boot                                                      # reconfigu
 | 10G / 25G Ethernet example, own MAC + PCS (both cages, near-end loopback, zero frame loss) | ✅ |
 | PCIe DMA example (XDMA Gen3 x8; builds and simulates, host test pending) | 🚧 |
 | I2C EEPROMs / SYSMON / 512 KiB UltraRAM over AXI (board_mgmt) | ✅ |
-| Vivado board files | 📋 |
+| Vivado board files (loaded and checked in Vivado 2025.1) | ✅ |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
 Track progress in the [milestones](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Amilestone).
@@ -115,6 +115,7 @@ board/
   pinout.csv              every known pin, with sources
   xdc/                    per-interface constraint fragments
   as02mc04_master.xdc     all constraints in one file
+  board_files/            Vivado board files (set_param board.repoPaths)
 examples/                 example designs (one directory each)
 lib/rtl/                  reusable SystemVerilog modules
 scripts/                  Vivado Tcl build, program and flash flows, helpers
@@ -127,6 +128,7 @@ docs/                     guides, sources and hardware evidence
 | Document | Contents |
 |----------|----------|
 | [dependencies.md](docs/dependencies.md) | Tools, versions and hardware you need |
+| [hardware.md](docs/hardware.md) | Block diagram, clocks, transceivers, banks, configuration, power |
 | [pinout.md](docs/pinout.md) | Pin-by-pin cross-check and resolved conflicts |
 | [flashing.md](docs/flashing.md) | Backup, program, boot and restore the QSPI flash |
 | [troubleshooting.md](docs/troubleshooting.md) | Known problems and fixes |
