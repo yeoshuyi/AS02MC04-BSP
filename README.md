@@ -47,7 +47,7 @@ make -C tests clocks         # load it over JTAG and check clocks and bank volta
 Without hardware, you can still run the checks:
 
 ```bash
-make lint                    # Tcl syntax, generated board files up to date, Verilator lint
+make lint                    # Tcl syntax, generated files, links, SPDX headers, Verilator lint
 make sim                     # cocotb testbenches (see docs/dependencies.md for the venv)
 ```
 
