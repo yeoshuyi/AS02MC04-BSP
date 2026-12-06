@@ -14,7 +14,8 @@ ROOT = Path(__file__).resolve().parents[2]
 def run(toplevel: str, sources: list[Path], test_module: str, test_dir: Path,
         parameters: dict[str, object] | None = None) -> None:
     sim = os.environ.get("SIM", "verilator")
-    build_dir = ROOT / "build" / "sim" / f"{toplevel}_{sim}"
+    suffix = "".join(f"_{k}{v}" for k, v in sorted((parameters or {}).items()))
+    build_dir = ROOT / "build" / "sim" / f"{toplevel}{suffix}_{sim}"
     runner = get_runner(sim)
     build_args = ["--timing", "-Wno-fatal", str(ROOT / "lib" / "lint" / "verilator.vlt")] if sim == "verilator" else []
     runner.build(sources=[str(s) for s in sources], hdl_toplevel=toplevel, build_dir=build_dir,
