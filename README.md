@@ -1,12 +1,41 @@
 <!-- SPDX-License-Identifier: MIT -->
-# AS02MC04 Board Support Package
+<div align="center">
 
-Open-source board support for the **Alibaba Cloud AS02MC04** retired FPGA NIC
-(AMD/Xilinx Kintex UltraScale+ **XCKU3P-FFVB676**, 2x SFP28, PCIe Gen3 x8, QSPI flash), targeting **Vivado 2025.1**.
+# AS02MC04 BSP
 
-> Work in progress: see the [milestones](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Amilestone).
+**An open-source Board Support Package for the Alibaba Cloud AS02MC04 FPGA NIC**
+
+[![License: MIT](https://img.shields.io/badge/license-MIT-green.svg?style=flat-square)](LICENSE)
+[![Vivado 2025.1](https://img.shields.io/badge/Vivado-2025.1-ED1C24.svg?style=flat-square)](docs/dependencies.md)
+[![Part XCKU3P](https://img.shields.io/badge/part-XCKU3P--FFVB676-blue.svg?style=flat-square)](docs/pinout.md)
+[![SystemVerilog](https://img.shields.io/badge/language-SystemVerilog-8A2BE2.svg?style=flat-square)](lib/rtl)
+[![commitlint](https://img.shields.io/github/actions/workflow/status/yeoshuyi/AS02MC04-BSP/commitlint.yml?branch=main&label=commitlint&style=flat-square)](https://github.com/yeoshuyi/AS02MC04-BSP/actions/workflows/commitlint.yml)
+
+[Quick start](#quick-start) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Contributing](#contributing)
+
+</div>
+
+---
+
+## What is this
+
+The AS02MC04 is a retired cloud SmartNIC built around an AMD/Xilinx Kintex UltraScale+ **XCKU3P**.
+It has two SFP28 cages and a PCIe Gen3 x8 edge. There is no vendor
+schematic or manual, so this repository collects verified pinouts, constraints, build and flash
+tooling, and example designs. You can go from "card in a slot" to your own bitstream with
+**AMD Vivado 2025.1**. The free edition supports the XCKU3P.
+
+- **Verified pinout**: 78 signals cross-checked against six community sources
+- **Ready-made constraints**: per-interface XDC fragments plus one master XDC
+- **Read-only bring-up tools**: JTAG scan and device info (IDCODE, DNA, config status, SYSMON)
+- **Safe flashing**: backup, program, verify and boot from the QSPI flash, with a POST-safe image
+- **Clean-room examples**: our own SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream interfaces
+- **Tested**: Verilator lint and cocotb simulation; hardware results kept in [`docs/evidence/`](docs/evidence)
 
 ## Quick start
+
+You need Vivado 2025.1, GNU Make, Python 3 and a JTAG cable on the board's JTAG header.
+See [docs/dependencies.md](docs/dependencies.md) for the full list.
 
 ```bash
 make hw-scan                 # find the board on your JTAG cables
@@ -15,29 +44,122 @@ make -C examples/blinky      # build the bring-up design (Vivado 2025.1)
 make -C tests clocks         # load it over JTAG and check clocks and bank voltages
 ```
 
-## What is here
+Without hardware, you can still run the checks:
 
-| Path | Contents |
-|------|----------|
-| [`board/pinout.csv`](board/pinout.csv) | Every known pin, cross-checked against six sources ([docs/pinout.md](docs/pinout.md)) |
-| [`board/xdc/`](board/xdc) | Per-interface constraint fragments + [`as02mc04_master.xdc`](board/as02mc04_master.xdc) |
-| [`examples/`](examples) | SystemVerilog example designs with AXI interfaces |
-| [`lib/rtl/`](lib/rtl) | Reusable SystemVerilog modules with cocotb tests |
-| [`scripts/`](scripts), [`tests/`](tests) | Vivado Tcl build/program flows and non-destructive hardware tests |
-| [`docs/`](docs) | [dependencies](docs/dependencies.md), [troubleshooting](docs/troubleshooting.md), [sources and attribution](docs/sources.md), [evidence](docs/evidence) |
+```bash
+make lint                    # Tcl syntax, generated board files up to date, Verilator lint
+make sim                     # cocotb testbenches (see docs/dependencies.md for the venv)
+```
 
-## Board at a glance
+To write the design to flash so it boots on power-up, follow [docs/flashing.md](docs/flashing.md):
+
+```bash
+make flash-backup FLASH_BACKUP=~/as02mc04_flash_1.bin                # back up first, always
+make -C examples/blinky flash FLASH_BACKUP=~/as02mc04_factory.bin    # erase, program, verify
+make flash-boot                                                      # reconfigure from flash
+```
+
+## Status
+
+| Feature | Status |
+|---------|:------:|
+| JTAG tooling + device-info | ✅ |
+| Pinout + XDC (78 signals cross-checked against six sources) | ✅ |
+| Blinky bring-up + clock check | ✅ |
+| QSPI flash backup / program / boot + POST-safe image | ✅ |
+| GTY IBERT on SFP lanes | 🚧 |
+| 10G Ethernet example | 📋 |
+| 25G Ethernet example | 📋 |
+| PCIe DMA example | 📋 |
+| I2C EEPROM / SYSMON / on-chip memory examples | 📋 |
+| Vivado board files | 📋 |
+
+✅ verified on hardware · 🚧 in progress · 📋 planned.
+Track progress in the [milestones](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Amilestone).
+
+## Hardware
 
 | | |
 |---|---|
-| FPGA | XCKU3P-FFVB676 (standard voltage, build target `-1-e`) |
-| Host | PCIe Gen3 x8 edge (lane 0 on GTY X0Y7, quad 225) |
-| Network | 2x SFP28 on GTY quad 227 (X0Y15, X0Y14), 156.25 MHz refclk |
-| Clocks | 100 MHz LVDS system clock (E18/D18), 156.25 MHz SFP refclk, PCIe REFCLK from the slot |
-| Config | 32 MiB MT25QU256 QSPI flash (1.8 V), JTAG header |
-| I/O | 9 LEDs, reset button, I2C EEPROMs, SMBus. All 3.3 V (measured), HD banks 86/87 |
-| Memory | No external DRAM |
+| **FPGA** | XCKU3P-FFVB676, standard-voltage part (build target `-1-e`) |
+| **Host** | PCIe Gen3 x8 edge (lane 0 on GTY X0Y7, quad 225) |
+| **Network** | 2x SFP28 on GTY quad 227 (X0Y15, X0Y14), 156.25 MHz refclk |
+| **Clocks** | 100 MHz LVDS system clock (E18/D18), 156.25 MHz SFP refclk, PCIe REFCLK from the slot |
+| **Config** | 32 MiB MT25QU256 QSPI flash (1.8 V), JTAG header |
+| **I/O** | 9 LEDs, reset button, I2C EEPROMs, SMBus |
+| **I/O voltage** | All user I/O is 3.3 V (measured, banks 86/87) |
+| **Memory** | No external DRAM |
+
+The full pin list, with sources and conflicts, is in [docs/pinout.md](docs/pinout.md) and
+[`board/pinout.csv`](board/pinout.csv).
+
+## Examples
+
+All example code is written from scratch in SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream
+interfaces. Community projects (Taxi, Corundum ports) were used as references for board facts only.
+No code was copied from them.
+
+| Example | What it shows |
+|---------|---------------|
+| [`examples/blinky`](examples/blinky) | Bring-up design: LEDs, clock frequency check, flash image |
+
+More examples (10G/25G Ethernet, PCIe DMA, I2C, SYSMON) are planned; see [Status](#status).
+
+## Repository layout
+
+```text
+board/
+  pinout.csv              every known pin, with sources
+  xdc/                    per-interface constraint fragments
+  as02mc04_master.xdc     all constraints in one file
+examples/                 example designs (one directory each)
+lib/rtl/                  reusable SystemVerilog modules
+scripts/                  Vivado Tcl build, program and flash flows, helpers
+tests/                    non-destructive hardware tests and Python tests
+docs/                     guides, sources and hardware evidence
+```
+
+## Docs
+
+| Document | Contents |
+|----------|----------|
+| [dependencies.md](docs/dependencies.md) | Tools, versions and hardware you need |
+| [pinout.md](docs/pinout.md) | Pin-by-pin cross-check and resolved conflicts |
+| [flashing.md](docs/flashing.md) | Backup, program, boot and restore the QSPI flash |
+| [troubleshooting.md](docs/troubleshooting.md) | Known problems and fixes |
+| [sources.md](docs/sources.md) | Community sources, licences and how each is used |
+| [evidence/](docs/evidence) | Logs from runs on real hardware |
+
+## Safety
+
+- **Always back up the flash before writing to it.** The factory image cannot be downloaded
+  anywhere. Take several readbacks and majority-vote them as described in
+  [docs/flashing.md](docs/flashing.md).
+- **A bad flash image cannot brick the board.** JTAG always works, whatever is in flash, so you
+  can load a bitstream over JTAG and reprogram the flash.
+
+## Contributing
+
+Issues and pull requests are welcome. Use the [issue templates](.github/ISSUE_TEMPLATE) and the
+[pull request template](.github/PULL_REQUEST_TEMPLATE.md). Commits follow
+[Conventional Commits](https://www.conventionalcommits.org/), which CI checks with commitlint.
+Run `make lint` and `make sim` before opening a PR. If you change anything that touches hardware,
+include the log in `docs/evidence/`.
+
+## Acknowledgements
+
+This BSP builds on community reverse-engineering of the AS02MC04. Thanks to:
+
+- **Alex Forencich**, [Taxi](https://github.com/fpganinja/taxi) (AS02MC04 board constraints and device map)
+- **TiferKing**, [as02mc04_hack](https://github.com/TiferKing/as02mc04_hack) (Vivado board files and signal names)
+- **Chester Gillon**, [Notes about Alibaba Cloud AS02MC04 NIC Card](https://gist.github.com/Chester-Gillon/765d6286b1c34c7dc26a7b4c4dd0c48c)
+- **quake0day**, [alibaba-as02mc04-corundum](https://github.com/quake0day/alibaba-as02mc04-corundum), and
+  **jyohukuchan**, [Alibaba-XCKU3P-FPGA-25G-and-RDMA](https://github.com/jyohukuchan/Alibaba-XCKU3P-FPGA-25G-and-RDMA) (Corundum ports)
+- **dkozel**, [Alibaba-Cloud-FPGA](https://github.com/dkozel/Alibaba-Cloud-FPGA) (collection of notes)
+- **controlpaths.com**, [AS02MC04 Kintex UltraScale+ NIC](https://www.controlpaths.com/2026/01/18/as02mc04-kintex-ultrascale-plus/) (SFP GT placement)
+
+The full list, with licences and how each source is used, is in [docs/sources.md](docs/sources.md).
 
 ## License
 
-MIT, see [LICENSE](LICENSE). Third-party sources and attributions are listed in `docs/sources.md`.
+MIT, see [LICENSE](LICENSE).
