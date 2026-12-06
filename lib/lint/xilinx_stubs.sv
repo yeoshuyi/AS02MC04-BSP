@@ -95,6 +95,30 @@ module jtag_axi_full (
 );
 endmodule
 
+module gt_sfp #(
+    parameter int unsigned USER_W = 128   // both channels: 128 (10G) or 256 (25G)
+) (
+    input  wire [0:0]   gtwiz_userclk_tx_reset_in,
+    output wire [0:0]   gtwiz_userclk_tx_srcclk_out, output wire [0:0] gtwiz_userclk_tx_usrclk_out,
+    output wire [0:0]   gtwiz_userclk_tx_usrclk2_out, output wire [0:0] gtwiz_userclk_tx_active_out,
+    input  wire [0:0]   gtwiz_userclk_rx_active_in,
+    input  wire [0:0]   gtwiz_reset_clk_freerun_in, input wire [0:0] gtwiz_reset_all_in,
+    input  wire [0:0]   gtwiz_reset_tx_pll_and_datapath_in, input wire [0:0] gtwiz_reset_tx_datapath_in,
+    input  wire [0:0]   gtwiz_reset_rx_pll_and_datapath_in, input wire [0:0] gtwiz_reset_rx_datapath_in,
+    output wire [0:0]   gtwiz_reset_rx_cdr_stable_out, output wire [0:0] gtwiz_reset_tx_done_out,
+    output wire [0:0]   gtwiz_reset_rx_done_out,
+    input  wire [USER_W-1:0] gtwiz_userdata_tx_in, output wire [USER_W-1:0] gtwiz_userdata_rx_out,
+    input  wire [0:0]   gtrefclk00_in, output wire [0:0] qpll0lock_out,
+    output wire [0:0]   qpll0outclk_out, output wire [0:0] qpll0outrefclk_out,
+    input  wire [1:0]   gtyrxn_in, input wire [1:0] gtyrxp_in,
+    input  wire [5:0]   loopback_in, input wire [1:0] rxpolarity_in, input wire [1:0] txpolarity_in,
+    input  wire [1:0]   rxusrclk_in, input wire [1:0] rxusrclk2_in,
+    output wire [1:0]   gtpowergood_out, output wire [1:0] gtytxn_out, output wire [1:0] gtytxp_out,
+    output wire [1:0]   rxoutclk_out, output wire [1:0] rxpmaresetdone_out, output wire [1:0] rxprgdivresetdone_out,
+    output wire [1:0]   txpmaresetdone_out, output wire [1:0] txprgdivresetdone_out
+);
+endmodule
+
 `default_nettype wire
 /* verilator lint_on UNDRIVEN */
 /* verilator lint_on UNUSEDPARAM */
