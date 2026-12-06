@@ -88,6 +88,12 @@ or move loops into a Tcl constraints file read with `read_xdc -unmanaged`.
 *Observed.* `create_hw_axi_txn -len N` with N > 1 fails on a JTAG-to-AXI master configured for AXI4-Lite.
 `bsp::axi::use` reads the master's `PROTOCOL` and makes `bsp::axi::read/write` split into single beats.
 
+### "Problem parsing board file" with no further detail
+*Observed* while writing `board/board_files`. Vivado's board parser rejects a `chip` component for an I2C
+interface unless it has `sub_type="mux"`, which is what AMD's own boards use for I2C buses. The message
+names no line, so check a new board file by removing interfaces until it loads. `make -C tests board_files`
+checks ours.
+
 ## PCIe
 
 ### XDMA ignores the quad selection and uses quad 227
