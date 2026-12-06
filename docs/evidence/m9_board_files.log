@@ -1,0 +1,5 @@
+# make -C tests board_files   (2026-12-06T23:33Z, Vivado 2025.1)
+INFO: board parts: as02mc04-bsp:as02mc04:part0:1.0
+INFO: interfaces: iic_fru iic_sfp0 iic_sfp1 iic_smbus led_4bits led_status_5bits reset sfp_status_6bits sys_diff_clock
+PASS: board_files
+exit=0
