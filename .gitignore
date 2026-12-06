@@ -1,0 +1,19 @@
+# local tooling (not published)
+.ai/
+AGENTS.md
+CLAUDE.md
+.claude/
+graphify-out/
+.githooks/
+.env
+.env.*
+!.env.example
+# simulation / synthesis build output
+sim_build/
+obj_dir/
+results.xml
+*.vcd
+*.fst
+*.jou
+*.str
+.Xil/
