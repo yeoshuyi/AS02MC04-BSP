@@ -1,0 +1,32 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 AS02MC04-BSP contributors
+#
+# Checks that need no Vivado and no hardware: lint, generated files, links, SPDX and cocotb simulation.
+name: ci
+on:
+  pull_request:
+  push:
+    branches: [main]
+permissions:
+  contents: read
+jobs:
+  lint-and-sim:
+    runs-on: ubuntu-latest
+    container: verilator/verilator:v5.050
+    steps:
+      - name: Install tools
+        run: |
+          apt-get update -qq
+          apt-get install -y -qq --no-install-recommends git tcl python3 python3-venv make ca-certificates >/dev/null
+      - uses: actions/checkout@v4
+      - name: Python environment
+        run: |
+          python3 -m venv .venv
+          .venv/bin/pip install -q -r requirements-sim.txt ruff
+      - name: Lint
+        run: |
+          git config --global --add safe.directory "$GITHUB_WORKSPACE"
+          make lint
+          .venv/bin/ruff check scripts tests lib/tb examples
+      - name: Simulation
+        run: make sim
