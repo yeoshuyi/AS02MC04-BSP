@@ -1,6 +1,6 @@
 # SPDX-License-Identifier: MIT
 # Copyright (c) 2026 AS02MC04-BSP contributors
-"""cocotb tests for bsp_axi4_ram."""
+"""cocotb tests for bsp_axi4_ram, 32- and 256-bit data."""
 from __future__ import annotations
 
 import random
@@ -8,6 +8,7 @@ import sys
 from pathlib import Path
 
 import cocotb
+import pytest
 from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge
 from cocotbext.axi import AxiBus, AxiMaster
@@ -73,12 +74,13 @@ async def address_aliases_modulo_size(dut):
 
 
 async def raw_burst(dut, write: bool, addr: int, burst: int, words: list[int]) -> list[int]:
-    """Drive one 32-bit burst by hand (cocotbext-axi only issues INCR)."""
+    """Drive one full-width burst by hand (cocotbext-axi only issues INCR)."""
     p = "aw" if write else "ar"
+    width = len(dut.s_axi_wstrb)
     getattr(dut, f"s_axi_{p}id").value = 1
     getattr(dut, f"s_axi_{p}addr").value = addr
     getattr(dut, f"s_axi_{p}len").value = len(words) - 1
-    getattr(dut, f"s_axi_{p}size").value = 2
+    getattr(dut, f"s_axi_{p}size").value = width.bit_length() - 1
     getattr(dut, f"s_axi_{p}burst").value = burst
     getattr(dut, f"s_axi_{p}valid").value = 1
     await RisingEdge(dut.clk)
@@ -87,7 +89,7 @@ async def raw_burst(dut, write: bool, addr: int, burst: int, words: list[int]) -
     getattr(dut, f"s_axi_{p}valid").value = 0
     out = []
     if write:
-        dut.s_axi_wstrb.value = 0xF
+        dut.s_axi_wstrb.value = (1 << width) - 1
         for i, w in enumerate(words):
             dut.s_axi_wdata.value = w
             dut.s_axi_wlast.value = int(i == len(words) - 1)
@@ -118,16 +120,18 @@ async def raw_burst(dut, write: bool, addr: int, burst: int, words: list[int]) -
 @cocotb.test()
 async def wrap_and_fixed_bursts(dut):
     await setup(dut, master=False)
-    # WRAP x4 starting at 0x208 inside the 16-byte window 0x200..0x20F: beats go to 0x208, 0x20C, 0x200, 0x204.
-    await raw_burst(dut, True, 0x208, 0b10, [0xA, 0xB, 0xC, 0xD])
-    assert await raw_burst(dut, False, 0x200, 0b01, [0] * 4) == [0xC, 0xD, 0xA, 0xB]
+    width = len(dut.s_axi_wstrb)
+    # WRAP x4 starting at beat 2 of a 4-beat window: beats go to words 2, 3, 0, 1 of the window.
+    await raw_burst(dut, True, 0x400 + 2 * width, 0b10, [0xA, 0xB, 0xC, 0xD])
+    assert await raw_burst(dut, False, 0x400, 0b01, [0] * 4) == [0xC, 0xD, 0xA, 0xB]
     # FIXED: every beat hits the same word, so the last one wins.
-    await raw_burst(dut, True, 0x300, 0b00, [1, 2, 3])
-    assert await raw_burst(dut, False, 0x300, 0b00, [0] * 2) == [3, 3]
+    await raw_burst(dut, True, 0x800, 0b00, [1, 2, 3])
+    assert await raw_burst(dut, False, 0x800, 0b00, [0] * 2) == [3, 3]
 
 
-def test_bsp_axi4_ram() -> None:
+@pytest.mark.parametrize("data_w", [32, 256])
+def test_bsp_axi4_ram(data_w: int) -> None:
     sys.path.insert(0, str(Path(__file__).parent))
     from sim_runner import ROOT, run
     run("bsp_axi4_ram", [ROOT / "lib/rtl/bsp_axi4_ram.sv"], "test_bsp_axi4_ram", Path(__file__).parent,
-        {"BYTES": BYTES})
+        {"BYTES": BYTES, "DATA_W": data_w})

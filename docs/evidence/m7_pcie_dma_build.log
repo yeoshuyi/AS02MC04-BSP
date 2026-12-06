@@ -1,0 +1,10 @@
+# make -C examples/pcie_dma   (Vivado 2025.1, 2026-12-06)
+BSP-BUILD: as02mc04_pcie_dma WNS=0.493 WHS=0.010 bitstream=examples/pcie_dma/build/as02mc04_pcie_dma.bit
+bitstream bytes: 6576498 (compressed)
+| CLB LUTs                   | 22631 |     0 |          0 |    162720 | 13.91 |
+| CLB Registers              | 25889 |     0 |          0 |    325440 |  7.96 |
+| Block RAM Tile    |   50 |     0 |          0 |       360 | 13.89 |
+| URAM              |   16 |     0 |          0 |        48 | 33.33 |
+| GTYE4_CHANNEL   |    8 |     8 |          0 |        16 |  50.00 |
+| PCIE40E4        |    1 |     1 |          0 |         1 | 100.00 |
+timing: 0 failing endpoints of 78807 setup / 78807 hold; all clocks constrained

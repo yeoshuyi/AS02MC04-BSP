@@ -1,0 +1,22 @@
+# SPDX-License-Identifier: MIT
+# Copyright (c) 2026 AS02MC04-BSP contributors
+# AMD DMA/Bridge Subsystem for PCI Express (XDMA), PCIe Gen3 x8 endpoint, AXI4 memory-mapped.
+# * The board routes PCIe lane 0 to GTY X0Y7 (quad 225, top channel), lane 7 to X0Y0: select quad
+#   225 with lane order "Top". Choosing the quad needs mode_selection Advanced and en_gt_selection.
+# * Gen3 x8 gives a 256-bit AXI interface at 250 MHz.
+# * One H2C and one C2H DMA channel, plus an AXI4-Lite master on BAR 1 for user registers.
+# * Vendor/device ID 10EE:9038 is the XDMA default for Gen3 x8, recognised by AMD's dma_ip_drivers.
+create_ip -name xdma -vendor xilinx.com -library ip -module_name xdma_0 -dir $::bsp_ip_dir -force
+set ip [get_ips xdma_0]
+set_property -dict {CONFIG.mode_selection Advanced CONFIG.en_gt_selection true} $ip
+set_property -dict [list \
+    CONFIG.pl_link_cap_max_link_width {X8} \
+    CONFIG.pl_link_cap_max_link_speed {8.0_GT/s} \
+    CONFIG.ref_clk_freq {100_MHz} \
+    CONFIG.select_quad {GTY_Quad_225} \
+    CONFIG.lane_order {Top} \
+    CONFIG.xdma_rnum_chnl {1} CONFIG.xdma_wnum_chnl {1} \
+    CONFIG.axilite_master_en {true} CONFIG.axilite_master_size {64} CONFIG.axilite_master_scale {Kilobytes} \
+    CONFIG.pf0_device_id {9038} \
+    CONFIG.cfg_mgmt_if {false} \
+] $ip

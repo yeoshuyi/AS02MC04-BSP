@@ -75,4 +75,6 @@ on a device that detects receivers but never trains.
 
 The BSP's **POST-safe image** is the blinky example. It has no PCIe core, so the GT receivers are not
 terminated and the host sees an empty slot. It is compressed and boots at a 72.9 MHz configuration clock.
-Once the PCIe example (roadmap) is verified, it will provide a POST-friendly endpoint image.
+The [PCIe DMA example](../examples/pcie_dma) can also be written to flash. Its 6.6 MB image loads in about
+180 ms, longer than the 100 ms the PCIe spec allows, so keep the blinky image in flash unless your host is
+known to wait (or you warm-reboot after power-up).
