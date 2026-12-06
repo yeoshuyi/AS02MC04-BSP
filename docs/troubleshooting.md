@@ -22,3 +22,21 @@ Use Vivado hw_server (all scripts here do). openFPGALoader lists the board as `a
 and Corundum/Taxi ports use `-1-e`. The speed grade is not in a JTAG-readable register. Run `make device-info`, then enter the DNA in
 [AMD Device Lookup](https://2dbarcode.xilinx.com/scan). **This BSP targets `xcku3p-ffvb676-1-e`**, which is safe on both grades.
 *Observed:* VCCINT = 0.850 V, so this is a standard part, not a -1L/-2L low-voltage part.
+
+## I/O standards
+
+### LVCMOS18 vs LVCMOS33 on the LEDs, button, SFP sideband and I2C
+*Observed.* The `as02mc04_hack` board files declare these pins LVCMOS18, while Taxi and the Corundum ports use LVCMOS33.
+They sit in HD banks 86 and 87, and SYSMON measured **VCCO = 3.28 V** on both
+([evidence](evidence/m2_clocks.log)). Use **LVCMOS33**. `board/pinout.csv` and the generated XDC already do.
+
+### Only one bank VCCO per SYSMON quadrant
+*Observed.* Asking SYSMONE4 to monitor VCCO of banks 86 and 65 (or 87 and 67) at the same time fails DRC AVAL-208 at
+`write_bitstream`. Monitor one bank per quadrant. A SYSMONE4 with no connected outputs is also removed by
+`opt_design` unless it is marked `DONT_TOUCH`.
+
+## Clocks
+
+### PCIe reference clock missing on a bench riser
+*Observed.* REFCLK (T7/T6) comes from the host slot. On a powered riser without a host, the frequency counter on that
+input reads a few MHz of noise rather than 100 MHz. That is expected and not a board fault.

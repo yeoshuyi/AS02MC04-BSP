@@ -1,0 +1,12 @@
+# make -C tests clocks, 2026-12-06T11:46:04Z, Vivado 2025.1, board on bench riser (no PCIe host), SFP cages empty
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: ID                     0x41533032
+INFO: BUILD (USR_ACCESS)     0x3634ba67
+INFO: clk_100m (vs host)           99985640 Hz  expected 100000000  error 0.0144 %  ok
+INFO: sfp_refclk                  156249004 Hz  expected 156250000  error 0.0006 %  ok
+INFO: pcie_refclk                   2201023 Hz  absent (no host REFCLK; set PCIE_REFCLK=1 in a host)
+INFO: GPIO_IN                btn_reset=1 pcie_perst_n=1 sfp_mod_abs=11 sfp_los=11 sfp_tx_fault=11
+INFO: VCCO bank 86           raw=0x8c3d  3.281 V (HD, 6 V full scale)
+INFO: VCCO bank 87           raw=0x8c21  3.281 V (HD, 6 V full scale)
+INFO: Temperature            26.7 C
+PASS: clocks

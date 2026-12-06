@@ -17,3 +17,5 @@ results.xml
 *.jou
 *.str
 .Xil/
+.venv/
+build/

@@ -1,0 +1,79 @@
+signal,loc,bank,bank_type,pin_function,iostandard,direction,group,attributes,board_ref,sources,status,notes
+clk_100m_p,E18,67,HP,IO_L11P_T1U_N8_GC_67,LVDS,in,clk_sys,,Y2,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,100 MHz system oscillator
+clk_100m_n,D18,67,HP,IO_L11N_T1U_N9_GC_67,LVDS,in,clk_sys,,Y2,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+sfp_refclk_p,K7,227,GTY,MGTREFCLK0P_227,,in,clk_sfp_ref,,Y1,jyohukuchan oneb1ank quake0day taxi tifer,agreed,"156.25 MHz, MGTREFCLK0_227"
+sfp_refclk_n,K6,227,GTY,MGTREFCLK0N_227,,in,clk_sfp_ref,,Y1,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_refclk_p,T7,225,GTY,MGTREFCLK1P_225,,in,clk_pcie_ref,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,"100 MHz from the PCIe slot, MGTREFCLK1_225"
+pcie_refclk_n,T6,225,GTY,MGTREFCLK1N_225,,in,clk_pcie_ref,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+led[0],B11,86,HD,IO_L12N_AD0N_86,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,DS6,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,TiferKing GPIO_LED_1
+led[1],C11,86,HD,IO_L12P_AD0P_86,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,DS7,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,TiferKing GPIO_LED_2
+led[2],A10,86,HD,IO_L11N_AD1N_86,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,DS8,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,TiferKing GPIO_LED_3
+led[3],B10,86,HD,IO_L11P_AD1P_86,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,DS9,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,TiferKing GPIO_LED_4
+led_r,A13,87,HD,IO_L11P_AD9P_87,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,C1,chester oneb1ank taxi tifer,agreed,"bicolour LED, red"
+led_g,A12,87,HD,IO_L11N_AD9N_87,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,C1,chester oneb1ank taxi tifer,agreed,"bicolour LED, green"
+led_hb,B9,86,HD,IO_L10P_AD2P_86,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,DS5,chester oneb1ank taxi tifer,agreed,"""heartbeat"" LED"
+sfp_led[0],B12,87,HD,IO_L10N_AD10N_87,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,DS3,jyohukuchan oneb1ank quake0day taxi tifer,agreed,SFP0 activity LED
+sfp_led[1],C12,87,HD,IO_L10P_AD10P_87,LVCMOS33,out,led,SLEW=SLOW DRIVE=12,DS2,jyohukuchan oneb1ank quake0day taxi tifer,agreed,SFP1 activity LED
+btn_reset,F12,87,HD,IO_L5N_HDGC_87,LVCMOS33,in,button,,SW1,oneb1ank taxi tifer,agreed,"push button, active-low (reads 1 when idle, measured)"
+pcie_perst_n,A9,86,HD,IO_L10N_AD2N_86,LVCMOS33,in,pcie_perst,PULLUP=true,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,PCIe PERST#; T19 (seen in one older list) is wrong
+sfp_mod_abs[0],D14,87,HD,IO_L8P_HDGC_87,LVCMOS33,in,sfp_ctrl,PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,"MOD_DEF0, high = module absent (reads 1 with empty cage, measured)"
+sfp_mod_abs[1],E11,86,HD,IO_L7P_HDGC_AD5P_86,LVCMOS33,in,sfp_ctrl,PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+sfp_los[0],D13,87,HD,IO_L8N_HDGC_87,LVCMOS33,in,sfp_ctrl,PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,receiver loss of signal
+sfp_los[1],E10,86,HD,IO_L7N_HDGC_AD5N_86,LVCMOS33,in,sfp_ctrl,PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+sfp_tx_fault[0],B14,87,HD,IO_L12P_AD8P_87,LVCMOS33,in,sfp_ctrl,PULLUP=true,,oneb1ank taxi tifer,agreed,
+sfp_tx_fault[1],F9,86,HD,IO_L6N_HDGC_AD6N_86,LVCMOS33,in,sfp_ctrl,PULLUP=true,,oneb1ank taxi tifer,agreed,
+sfp_scl[0],C13,87,HD,IO_L9N_AD11N_87,LVCMOS33,inout,sfp_i2c,SLEW=SLOW DRIVE=12 PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,SFP0 module I2C (A0h/A2h)
+sfp_sda[0],C14,87,HD,IO_L9P_AD11P_87,LVCMOS33,inout,sfp_i2c,SLEW=SLOW DRIVE=12 PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+sfp_scl[1],D10,86,HD,IO_L8N_HDGC_AD4N_86,LVCMOS33,inout,sfp_i2c,SLEW=SLOW DRIVE=12 PULLUP=true,,oneb1ank taxi tifer,agreed,SFP1 module I2C (A0h/A2h)
+sfp_sda[1],D11,86,HD,IO_L8P_HDGC_AD4P_86,LVCMOS33,inout,sfp_i2c,SLEW=SLOW DRIVE=12 PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+smb_scl,G9,86,HD,IO_L5N_HDGC_AD7N_86,LVCMOS33,inout,smbus,SLEW=SLOW DRIVE=12 PULLUP=true,,oneb1ank taxi tifer,agreed,"PCIe-edge SMBus: U4 PCA9535 @0x20, U10 24C64 ""SYS_FRU"" @0x50 (per Taxi)"
+smb_sda,G10,86,HD,IO_L5P_HDGC_AD7P_86,LVCMOS33,inout,smbus,SLEW=SLOW DRIVE=12 PULLUP=true,,oneb1ank taxi tifer,agreed,
+i2c_scl,J14,87,HD,IO_L4N_AD12N_87,LVCMOS33,inout,i2c,SLEW=SLOW DRIVE=12 PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,"local I2C: U12 24C64 ""FPGA_FRU"" @0x51 (per Taxi)"
+i2c_sda,J15,87,HD,IO_L4P_AD12P_87,LVCMOS33,inout,i2c,SLEW=SLOW DRIVE=12 PULLUP=true,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+gpio[0],A14,87,HD,IO_L12N_AD8N_87,LVCMOS33,inout,gpio,,"J5.3,4",taxi(commented) oneb1ank(commented),unverified,J5 header; untested
+gpio[1],E12,87,HD,IO_L7N_HDGC_87,LVCMOS33,inout,gpio,,"J5.5,6",taxi(commented) oneb1ank(commented),unverified,
+gpio[2],E13,87,HD,IO_L7P_HDGC_87,LVCMOS33,inout,gpio,,"J5.7,8",taxi(commented) oneb1ank(commented),unverified,
+gpio[3],F10,86,HD,IO_L6P_HDGC_AD6P_86,LVCMOS33,inout,gpio,,"J5.9,10",taxi(commented) oneb1ank(commented),unverified,
+gpio[4],C9,86,HD,IO_L9N_AD3N_86,LVCMOS33,inout,gpio,,"J5.11,12",taxi(commented) oneb1ank(commented),unverified,
+gpio[5],D9,86,HD,IO_L9P_AD3P_86,LVCMOS33,inout,gpio,,"J5.13,14",taxi(commented) oneb1ank(commented),unverified,
+onewire,A15,67,HP,IO_L17N_T2U_N9_AD10N_67,LVCMOS18,inout,onewire,,U3,taxi(commented) oneb1ank(commented),unverified,"DS28E15 secure authenticator. HP bank 67, so LVCMOS33 (as in Taxi) is impossible; standard unverified"
+sfp_rx_p[0],A4,227,GTY,MGTYRXP3_227,,in,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y15
+sfp_rx_n[0],A3,227,GTY,MGTYRXN3_227,,in,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+sfp_rx_p[1],B2,227,GTY,MGTYRXP2_227,,in,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y14
+sfp_rx_n[1],B1,227,GTY,MGTYRXN2_227,,in,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+sfp_tx_p[0],B7,227,GTY,MGTYTXP3_227,,out,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y15
+sfp_tx_n[0],B6,227,GTY,MGTYTXN3_227,,out,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+sfp_tx_p[1],D7,227,GTY,MGTYTXP2_227,,out,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y14
+sfp_tx_n[1],D6,227,GTY,MGTYTXN2_227,,out,sfp_gt,,,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[0],P2,225,GTY,MGTYRXP3_225,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y7
+pcie_rx_n[0],P1,225,GTY,MGTYRXN3_225,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[0],R5,225,GTY,MGTYTXP3_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y7
+pcie_tx_n[0],R4,225,GTY,MGTYTXN3_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[1],T2,225,GTY,MGTYRXP2_225,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y6
+pcie_rx_n[1],T1,225,GTY,MGTYRXN2_225,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[1],U5,225,GTY,MGTYTXP2_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y6
+pcie_tx_n[1],U4,225,GTY,MGTYTXN2_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[2],V2,225,GTY,MGTYRXP1_225,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y5
+pcie_rx_n[2],V1,225,GTY,MGTYRXN1_225,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[2],W5,225,GTY,MGTYTXP1_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y5
+pcie_tx_n[2],W4,225,GTY,MGTYTXN1_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[3],Y2,225,GTY,MGTYRXP0_225,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y4
+pcie_rx_n[3],Y1,225,GTY,MGTYRXN0_225,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[3],AA5,225,GTY,MGTYTXP0_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y4
+pcie_tx_n[3],AA4,225,GTY,MGTYTXN0_225,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[4],AB2,224,GTY,MGTYRXP3_224,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y3
+pcie_rx_n[4],AB1,224,GTY,MGTYRXN3_224,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[4],AC5,224,GTY,MGTYTXP3_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y3
+pcie_tx_n[4],AC4,224,GTY,MGTYTXN3_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[5],AD2,224,GTY,MGTYRXP2_224,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y2
+pcie_rx_n[5],AD1,224,GTY,MGTYRXN2_224,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[5],AD7,224,GTY,MGTYTXP2_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y2
+pcie_tx_n[5],AD6,224,GTY,MGTYTXN2_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[6],AE4,224,GTY,MGTYRXP1_224,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y1
+pcie_rx_n[6],AE3,224,GTY,MGTYRXN1_224,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[6],AE9,224,GTY,MGTYTXP1_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y1
+pcie_tx_n[6],AE8,224,GTY,MGTYTXN1_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_rx_p[7],AF2,224,GTY,MGTYRXP0_224,,in,pcie_gt,,edge,chester jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y0
+pcie_rx_n[7],AF1,224,GTY,MGTYRXN0_224,,in,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
+pcie_tx_p[7],AF7,224,GTY,MGTYTXP0_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,GTYE4_CHANNEL_X0Y0
+pcie_tx_n[7],AF6,224,GTY,MGTYTXN0_224,,out,pcie_gt,,edge,jyohukuchan oneb1ank quake0day taxi tifer,agreed,
