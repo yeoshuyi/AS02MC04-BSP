@@ -166,10 +166,6 @@ module bsp_axi4_ram #(
         if (rst) rstate <= R_IDLE;
     end
 
-    // Address bits outside the RAM window are ignored by design (aliasing).
-    wire unused_ok = &{1'b0, waddr[ADDR_W-1:LSB+WORD_W], waddr[LSB-1:0],
-                       raddr[ADDR_W-1:LSB+WORD_W], raddr[LSB-1:0], s_axi_wlast};
-
 endmodule
 
 `default_nettype wire
