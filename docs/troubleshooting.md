@@ -60,3 +60,14 @@ It leaves the board unconfigured until JTAG or a new image is used.
 ### Host fails POST with the card installed
 *Reported by the board owner (factory image).* See [flashing.md](flashing.md#why-a-host-can-fail-post-with-the-factory-image).
 Writing the BSP's POST-safe image (blinky, no PCIe core) to flash is the recommended first step.
+
+## Transceivers
+
+### IBERT refuses 25.78125 Gb/s with the 156.25 MHz reference
+*Observed.* The IBERT UltraScale GTY wizard rejects `C_PROTOCOL_REFCLK_FREQUENCY_1 = 156.25` at 25.78125 Gb/s. It
+accepts 10.3125 and 25.0 Gb/s. Use 25.0 Gb/s for IBERT. Ethernet designs use the transceiver wizard, which supports
+the fractional-N QPLL setting.
+
+### IBERT design fails timing by ~3 ns
+*Observed.* The paths are RXOUTCLK/TXOUTCLK → `clk_100m` inside the IBERT core. Declare the system clock and the SFP
+reference clock as asynchronous clock groups, as `examples/ibert_sfp/ibert_sfp.xdc` does.

@@ -67,7 +67,8 @@ make flash-boot                                                      # reconfigu
 | Pinout + XDC (78 signals cross-checked against six sources) | ✅ |
 | Blinky bring-up + clock check | ✅ |
 | QSPI flash backup / program / boot + POST-safe image | ✅ |
-| GTY IBERT on SFP lanes | 🚧 |
+| GTY IBERT on SFP lanes (10.3125 / 25.0 Gb/s, BER < 1e-12) | ✅ |
+| JTAG-to-AXI4 memory-mapped bridge example | 🚧 |
 | 10G Ethernet example | 📋 |
 | 25G Ethernet example | 📋 |
 | PCIe DMA example | 📋 |
