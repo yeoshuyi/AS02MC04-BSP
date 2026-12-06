@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: MIT
+// Copyright (c) 2026 AS02MC04-BSP contributors
+`verilator_config
+// FPGA flops power up to their declared initial value; using it instead of a reset is intentional.
+lint_off -rule PROCASSINIT
+// One file holds many primitive stubs.
+lint_off -rule DECLFILENAME -file "*xilinx_stubs.sv"

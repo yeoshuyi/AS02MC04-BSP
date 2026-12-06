@@ -1,0 +1,4 @@
+# Python packages for the cocotb testbenches: uv venv .venv && uv pip install -p .venv/bin/python -r requirements-sim.txt
+cocotb>=2.0,<3
+cocotbext-axi>=0.1.28
+pytest>=8
