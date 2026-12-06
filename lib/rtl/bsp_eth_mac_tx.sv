@@ -137,6 +137,13 @@ module bsp_eth_mac_tx #(
         return '{kind: kind, data: data, n: 5'd0, crc: 32'd0, bad: 1'b0};
     endfunction
 
+    // Running CRC over a whole word: the beat in S_DATA, zero padding in S_PAD.
+    wire [31:0] crc_word;
+
+    bsp_crc32_word #(.DATA_W(DATA_W)) crc_word_i (
+        .crc_in(crc), .data(state == S_PAD ? '0 : beat_data), .crc_out(crc_word)
+    );
+
     always_ff @(posedge clk) begin
         if (clk_en) begin
             d_frame <= simple_desc(K_IDLE, '0);
@@ -159,7 +166,7 @@ module bsp_eth_mac_tx #(
                     end else if (!s_axis_tlast || byte_cnt + 7'(W) < 7'(MIN_BYTES)) begin
                         // A whole word that does not end the frame (a short last beat is padded).
                         d_frame  <= simple_desc(K_DATA, beat_data);
-                        crc      <= crc32(crc, beat_data, W);
+                        crc      <= crc_word;
                         byte_cnt <= byte_cnt >= 7'(MIN_BYTES) ? 7'(MIN_BYTES) : byte_cnt + 7'(W);
                         bad_fcs  <= s_axis_tuser;
                         if (s_axis_tlast) state <= S_PAD;
@@ -172,7 +179,7 @@ module bsp_eth_mac_tx #(
                 S_PAD: begin
                     if (byte_cnt + 7'(W) < 7'(MIN_BYTES)) begin
                         d_frame  <= simple_desc(K_DATA, '0);
-                        crc      <= crc32(crc, '0, W);
+                        crc      <= crc_word;
                         byte_cnt <= byte_cnt + 7'(W);
                     end else begin
                         d_frame    <= end_desc('0, end_n, crc, bad_fcs);

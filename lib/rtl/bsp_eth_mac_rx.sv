@@ -190,6 +190,9 @@ module bsp_eth_mac_rx #(
     logic              f_tag;
 
     wire [31:0] crc_cur = a_sof ? 32'hFFFF_FFFF : crc;
+    wire [31:0] crc_word;
+
+    bsp_crc32_word #(.DATA_W(DATA_W)) crc_word_i (.crc_in(crc_cur), .data(a_data), .crc_out(crc_word));
 
     always_ff @(posedge clk) begin
         beat    <= '0;
@@ -202,7 +205,7 @@ module bsp_eth_mac_rx #(
         if (a_valid) begin
             if (a_sof) held <= 1'b0;
             if (a_ctrl_lane == LANE_W'(W)) begin
-                crc    <= crc32(crc_cur, a_data, W);
+                crc    <= crc_word;
                 held_d <= a_data;
                 held   <= 1'b1;
                 if (held && !a_sof) begin

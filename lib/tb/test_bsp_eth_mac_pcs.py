@@ -14,7 +14,7 @@ from cocotb.clock import Clock
 from cocotb.triggers import ClockCycles, RisingEdge
 from cocotbext.axi import AxiStreamBus, AxiStreamFrame, AxiStreamSink, AxiStreamSource
 
-RTL = ("bsp_eth_mac_tx", "bsp_eth_mac_rx", "bsp_baser_encoder", "bsp_baser_decoder",
+RTL = ("bsp_crc32_word", "bsp_eth_mac_tx", "bsp_eth_mac_rx", "bsp_baser_encoder", "bsp_baser_decoder",
        "bsp_baser_scrambler", "bsp_baser_descrambler", "bsp_baser_tx_gearbox", "bsp_baser_rx_gearbox",
        "bsp_baser_block_lock", "bsp_eth_pcs", "bsp_eth_mac_pcs")
 

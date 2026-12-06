@@ -151,5 +151,5 @@ async def bad_fcs_and_error_character(dut):
 @pytest.mark.parametrize("data_w", [64, 128])
 def test_bsp_eth_mac_rx(data_w: int) -> None:
     from sim_runner import ROOT, run
-    run("bsp_eth_mac_rx", [ROOT / "lib/rtl/bsp_eth_mac_rx.sv"], "test_bsp_eth_mac_rx", Path(__file__).parent,
+    run("bsp_eth_mac_rx", [ROOT / "lib/rtl/bsp_crc32_word.sv", ROOT / "lib/rtl/bsp_eth_mac_rx.sv"], "test_bsp_eth_mac_rx", Path(__file__).parent,
         {"DATA_W": data_w})

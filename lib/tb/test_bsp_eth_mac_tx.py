@@ -127,5 +127,5 @@ async def gap_mid_frame_aborts_with_error(dut):
 def test_bsp_eth_mac_tx(data_w: int) -> None:
     sys.path.insert(0, str(Path(__file__).parent))
     from sim_runner import ROOT, run
-    run("bsp_eth_mac_tx", [ROOT / "lib/rtl/bsp_eth_mac_tx.sv"], "test_bsp_eth_mac_tx", Path(__file__).parent,
+    run("bsp_eth_mac_tx", [ROOT / "lib/rtl/bsp_crc32_word.sv", ROOT / "lib/rtl/bsp_eth_mac_tx.sv"], "test_bsp_eth_mac_tx", Path(__file__).parent,
         {"DATA_W": data_w})
