@@ -1,0 +1,30 @@
+<!-- SPDX-License-Identifier: MIT -->
+# Changelog
+
+All notable changes to this project are listed here. The format follows
+[Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and versions follow
+[Semantic Versioning](https://semver.org/).
+
+## [Unreleased]
+
+First public version. Hardware results are in [`docs/evidence/`](docs/evidence/).
+
+### Added
+- Pinout (`board/pinout.csv`, 78 signals, cross-checked against six community sources) with a generator for
+  per-interface XDC fragments, a master XDC, Vivado board files and `docs/pinout.md`.
+- Guarded JTAG tooling: `make hw-scan`, `make device-info`. Refuses to touch any device other than the
+  XCKU3P.
+- QSPI flash backup with majority vote, POST-safe flash image and flashing guide.
+- Examples, all with AXI interfaces and Tcl batch builds:
+  - `blinky`: clocks and LEDs bring-up
+  - `ibert_sfp`: GTY bit-error-ratio test on both SFP lanes
+  - `jtag_axi_bridge`: JTAG-to-AXI4 memory-mapped access
+  - `eth_sfp`: own 10GBASE-R / 25GBASE-R MAC and PCS on both cages
+  - `board_mgmt`: 512 KiB UltraRAM, read-only I2C (FRU EEPROMs, SFP presence) and SYSMON over AXI4-Lite
+  - `pcie_dma`: XDMA Gen3 x8 endpoint with AXI4 DMA to UltraRAM and AXI4-Lite registers
+- Reusable SystemVerilog library (`lib/rtl`) with cocotb testbenches (`lib/tb`).
+- Non-destructive hardware tests (`make -C tests ...`) and host scripts for Ethernet and PCIe DMA.
+- Documentation: hardware reference, pinout, flashing, troubleshooting, dependencies, sources and
+  attribution.
+
+[Unreleased]: https://github.com/yeoshuyi/AS02MC04-BSP/commits/main

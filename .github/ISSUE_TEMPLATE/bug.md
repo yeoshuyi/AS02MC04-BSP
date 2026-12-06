@@ -4,6 +4,7 @@ about: Something behaves incorrectly
 title: "fix: "
 labels: bug
 ---
+<!-- SPDX-License-Identifier: MIT -->
 
 ## What happens
 <!-- Observed behaviour, with error output. -->

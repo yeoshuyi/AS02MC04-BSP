@@ -146,8 +146,9 @@ docs/                     guides, sources and hardware evidence
 
 ## Contributing
 
-Issues and pull requests are welcome. Use the [issue templates](.github/ISSUE_TEMPLATE) and the
-[pull request template](.github/PULL_REQUEST_TEMPLATE.md). Commits follow
+Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
+[Code of Conduct](CODE_OF_CONDUCT.md). Use the [issue templates](.github/ISSUE_TEMPLATE) and the
+[pull request template](.github/PULL_REQUEST_TEMPLATE.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md). Commits follow
 [Conventional Commits](https://www.conventionalcommits.org/), which CI checks with commitlint.
 Run `make lint` and `make sim` before opening a PR. If you change anything that touches hardware,
 include the log in `docs/evidence/`.

@@ -1,3 +1,4 @@
+<!-- SPDX-License-Identifier: MIT -->
 <!-- Title: a Conventional Commit header, e.g. feat(rtl): add uart receiver. It becomes the squash commit. -->
 
 ## Summary
