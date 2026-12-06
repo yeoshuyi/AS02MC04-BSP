@@ -23,3 +23,5 @@ __pycache__/
 *.pyc
 *.result.xml
 clockInfo.txt
+# Vivado placer congestion dumps, written to the working directory
+cong/

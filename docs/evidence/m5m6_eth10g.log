@@ -1,0 +1,22 @@
+# make -C tests eth10g   (2026-12-06T23:11Z, Vivado 2025.1, near-end PMA loopback, ETH_SECONDS=3)
+BSP-BUILD: as02mc04_eth_sfp WNS=0.902 WHS=0.010 bitstream=examples/eth_sfp/build/10g/as02mc04_eth_sfp.bit
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: register block identity                  ok  
+INFO: QPLL0 lock, reset done                   ok  STATUS=0x0003f337
+INFO: block lock SFP0 / SFP1                   ok  lock=11
+INFO: SFP0 60-byte frames                      ok  tx=42707582 ok=42707582 bad=0 seq=0 (~9.57 Gb/s of frames)
+INFO: SFP1 60-byte frames                      ok  tx=42707582 ok=42707582 bad=0 seq=0 (~9.57 Gb/s of frames)
+INFO: SFP0 61-byte frames                      ok  tx=42702889 ok=42702889 bad=0 seq=0 (~9.68 Gb/s of frames)
+INFO: SFP1 61-byte frames                      ok  tx=42702889 ok=42702889 bad=0 seq=0 (~9.68 Gb/s of frames)
+INFO: SFP0 64-byte frames                      ok  tx=42707006 ok=42707006 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP1 64-byte frames                      ok  tx=42707006 ok=42707006 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP0 67-byte frames                      ok  tx=39136684 ok=39136684 bad=0 seq=0 (~9.50 Gb/s of frames)
+INFO: SFP1 67-byte frames                      ok  tx=39136684 ok=39136684 bad=0 seq=0 (~9.50 Gb/s of frames)
+INFO: SFP0 1514-byte frames                    ok  tx=2433814 ok=2433814 bad=0 seq=0 (~9.98 Gb/s of frames)
+INFO: SFP1 1514-byte frames                    ok  tx=2433814 ok=2433814 bad=0 seq=0 (~9.98 Gb/s of frames)
+INFO: SFP0 9000-byte frames                    ok  tx=416237 ok=416237 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP1 9000-byte frames                    ok  tx=416237 ok=416237 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP0 inverted RX polarity rejected       ok  tx=814270 ok=0 bad=0
+INFO: SFP1 inverted RX polarity rejected       ok  tx=814270 ok=0 bad=0
+PASS: eth10g
+exit=0

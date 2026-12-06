@@ -9,8 +9,8 @@ from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "scripts"))
 
-import analyze_flash  # noqa: E402
-import flash_vote  # noqa: E402
+import analyze_flash
+import flash_vote
 
 
 def test_vote_repairs_one_corrupt_burst_per_read() -> None:
@@ -24,7 +24,7 @@ def test_vote_repairs_one_corrupt_burst_per_read() -> None:
 
 
 def test_vote_reports_bytes_without_majority() -> None:
-    voted, _, undecided = flash_vote.vote([b"\x01\x02", b"\x03\x02", b"\x04\x02"])
+    _, _, undecided = flash_vote.vote([b"\x01\x02", b"\x03\x02", b"\x04\x02"])
     assert undecided == 1
 
 

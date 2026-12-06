@@ -3,7 +3,7 @@
 #
 # Non-project Vivado build helper shared by all examples.
 #   bsp::build -top <module> -sources {files} -xdc {board fragments} -extra_xdc {files}
-#              -ips {ip tcl scripts} -out <dir>
+#              -ips {ip tcl scripts} -out <dir> ?-generics {NAME=value ...}?
 # Produces <out>/<top>.bit, <top>.ltx (if debug cores), timing/utilisation reports,
 # and fails (exit 1) if timing is not met.
 
@@ -14,7 +14,7 @@ namespace eval bsp {
     proc build {args} {
         variable root
         variable part
-        array set o {-sources {} -xdc {} -extra_xdc {} -ips {} -out build -top {}}
+        array set o {-sources {} -xdc {} -extra_xdc {} -ips {} -out build -top {} -generics {}}
         array set o $args
         set out [file normalize $o(-out)]
         file mkdir $out/ip
@@ -36,7 +36,9 @@ namespace eval bsp {
         foreach frag $o(-xdc) { read_xdc [file join $root board xdc $frag.xdc] }
         foreach f $o(-extra_xdc) { read_xdc $f }
 
-        synth_design -top $o(-top) -part $part
+        set generics {}
+        foreach g $o(-generics) { lappend generics -generic $g }
+        synth_design -top $o(-top) -part $part {*}$generics
         opt_design
         place_design
         phys_opt_design

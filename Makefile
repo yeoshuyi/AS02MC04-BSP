@@ -15,7 +15,7 @@ export JTAG_SERIAL JTAG_FREQ
 
 VIVADO_BATCH = bash -c 'source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -nolog -notrace -source "$$0"'
 
-VERILATOR_LINT = verilator --lint-only --quiet -Wall lib/lint/verilator.vlt lib/lint/xilinx_stubs.sv
+VERILATOR_LINT = verilator --lint-only --quiet -Wall lib/lint/verilator.vlt lib/lint/xilinx_stubs.sv -y lib/rtl
 LIB_SV   := $(wildcard lib/rtl/*.sv)
 EXAMPLES := $(patsubst examples/%/Makefile,%,$(wildcard examples/*/Makefile))
 TCL      := $(shell find scripts tests examples board -name '*.tcl' -not -path '*/build/*' 2>/dev/null)

@@ -3,7 +3,8 @@
 #
 # Small helpers around Vivado's hw_axi commands for designs with an AMD JTAG-to-AXI master.
 # Load a design first (bsp::open_board + program), then:
-#   bsp::axi::use ?index?                 pick the JTAG-to-AXI master (default: the first)
+#   bsp::axi::use ?index?                 pick the JTAG-to-AXI master (default: the first); an AXI4-Lite
+#                                         master gets single-beat transfers only
 #   bsp::axi::read  addr ?words?          -> list of 32-bit words (INCR burst when words > 1)
 #   bsp::axi::write addr words            write a list of 32-bit words (INCR burst when > 1)
 #   bsp::axi::memtest base bytes ?seed?   write/read-back random data in bursts, returns error count
@@ -20,6 +21,7 @@ proc bsp::axi::use {{index 0}} {
     set master [lindex [get_hw_axis] $index]
     if {$master eq ""} { bsp::die "no JTAG-to-AXI master in the loaded design" }
     reset_hw_axi $master
+    variable max_beats [expr {[string match -nocase "*lite*" [get_property PROTOCOL $master]] ? 1 : 256}]
     return $master
 }
 
@@ -39,7 +41,7 @@ proc bsp::axi::chunks {addr words} {
 
 proc bsp::axi::txn {type addr n {data ""}} {
     variable master
-    set args [list -force bsp_axi_txn $master -type $type -address [format %08x $addr] -len $n -size 32]
+    set args [list -force bsp_axi_txn $master -type $type -address [format %08x $addr] -len $n]
     if {$n > 1} { lappend args -burst INCR }
     if {$type eq "write"} { lappend args -data $data }
     set t [create_hw_axi_txn {*}$args]

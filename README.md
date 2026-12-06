@@ -69,8 +69,7 @@ make flash-boot                                                      # reconfigu
 | QSPI flash backup / program / boot + POST-safe image | ✅ |
 | GTY IBERT on SFP lanes (10.3125 / 25.0 Gb/s, BER < 1e-12) | ✅ |
 | JTAG-to-AXI4 memory-mapped bridge example | ✅ |
-| 10G Ethernet example | 📋 |
-| 25G Ethernet example | 📋 |
+| 10G / 25G Ethernet example, own MAC + PCS (both cages, near-end loopback, zero frame loss) | ✅ |
 | PCIe DMA example | 📋 |
 | I2C EEPROM / SYSMON / on-chip memory examples | 📋 |
 | Vivado board files | 📋 |
@@ -103,8 +102,11 @@ No code was copied from them.
 | Example | What it shows |
 |---------|---------------|
 | [`examples/blinky`](examples/blinky) | Bring-up design: LEDs, clock frequency check, flash image |
+| [`examples/ibert_sfp`](examples/ibert_sfp) | GTY bit-error-ratio test of both SFP lanes at 10.3125 and 25.0 Gb/s |
+| [`examples/jtag_axi_bridge`](examples/jtag_axi_bridge) | JTAG-to-AXI4 master and an AXI4 RAM, scripted from Vivado Tcl |
+| [`examples/eth_sfp`](examples/eth_sfp) | 10GBASE-R / 25GBASE-R Ethernet: own MAC + PCS, frame generator and checker, both cages |
 
-More examples (10G/25G Ethernet, PCIe DMA, I2C, SYSMON) are planned; see [Status](#status).
+More examples (PCIe DMA, I2C, SYSMON) are planned; see [Status](#status).
 
 ## Repository layout
 

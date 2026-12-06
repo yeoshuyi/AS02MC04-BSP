@@ -2,3 +2,4 @@
 cocotb>=2.0,<3
 cocotbext-axi>=0.1.28
 pytest>=8
+cocotbext-eth>=0.1.28
