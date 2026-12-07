@@ -71,6 +71,11 @@ only on a test machine.
 - There are no interrupts. Polling keeps the driver small, and a busy-wait costs nothing extra for a
   self-test or a benchmark.
 
+## Python and GUI
+
+[`python/as02dma.py`](python/as02dma.py) wraps the library with ctypes. The desktop GUI
+[`sw/as02gui`](../as02gui) is built on it.
+
 ## Status
 
 The library and tool are tested against the mock card, in CI as well, including with AddressSanitizer
