@@ -18,7 +18,7 @@ jobs:
       - name: Install tools
         run: |
           apt-get update -qq
-          apt-get install -y -qq --no-install-recommends git tcl python3 python3-venv libpython3-dev gcc g++ make ca-certificates >/dev/null
+          apt-get install -y -qq --no-install-recommends git tcl python3 python3-venv libpython3-dev python3-tk xvfb xauth gcc g++ make ca-certificates >/dev/null
       - uses: actions/checkout@v5
       - name: Python environment
         run: |
@@ -28,7 +28,7 @@ jobs:
         run: |
           git config --global --add safe.directory "$GITHUB_WORKSPACE"
           make lint
-          .venv/bin/ruff check scripts tests lib/tb examples
+          .venv/bin/ruff check scripts tests lib/tb examples sw
       - name: Simulation
         run: make sim
       - name: Host software
