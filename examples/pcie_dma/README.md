@@ -74,10 +74,9 @@ It prints `PASS: pcie_dma` when every check passes.
 - **Throughput.** `bsp_axi4_ram` takes two cycles per read beat, so card-to-host DMA tops out near 4 GB/s
   (8 GB/s for writes). That is less than Gen3 x8 can carry (about 7.9 GB/s), but enough to verify the link. For
   full speed, replace the RAM with a pipelined memory or a streaming design.
-- **Not tested on hardware yet.** Our board sits on a powered riser with no PCIe reference clock, so the link
-  cannot come up there. The build meets timing (WNS +0.493 ns, WHS +0.010 ns, Vivado 2025.1) and the AXI
-  side is covered by simulation. The host
-  procedure above is the hardware test for when the card is in a slot.
+- **Not tested on hardware yet.** Our board sits on a powered riser with no PCIe reference clock, so the
+  link can't come up there. The build meets timing (WNS +0.493 ns, WHS +0.010 ns) and the AXI side is
+  covered by simulation; the host procedure above is the hardware test once the card is in a slot.
 - **Interrupts.** No user interrupts are used (`usr_irq_req` is tied low). The driver's DMA completion
   interrupts work as usual.
 

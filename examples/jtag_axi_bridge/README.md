@@ -42,5 +42,5 @@ The library works with any design that contains a JTAG-to-AXI master, including 
 with one read and one write burst in flight. Read beats take 2 cycles, which is plenty for JTAG and register
 access. It is covered by 5 cocotb tests in `lib/tb/test_bsp_axi4_ram.py`.
 
-**Result on our board** ([evidence](../../docs/evidence/m4b_jtag_axi.log)): every check passes. A 64 KiB write
+On our board every check passes ([evidence](../../docs/evidence/m4b_jtag_axi.log)). A 64 KiB write
 plus read-back takes about 1.2 s at 6 MHz TCK (about 110 KiB/s).

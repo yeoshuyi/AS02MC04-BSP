@@ -1,8 +1,9 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Design guide: the KU3P on the AS02MC04
 
-Good design practice for this chip and this board: what the fabric has, what it does not have, and how to
-write RTL that maps well onto it. The numbers in the tables were measured with Vivado 2025.1 on
+What the KU3P fabric has, what it doesn't, and how to write RTL that maps well onto it. If you're coming
+from Intel parts or ASIC work, a few habits (asynchronous resets everywhere, relying on hyper-registers)
+don't carry over. The numbers in the tables were measured with Vivado 2025.1 on
 `xcku3p-ffvb676-1-e` (`make -C tests design_guide`, [evidence](evidence/m15_design_guide.log)). The
 experiment sources are in [`tests/design_guide/rtl`](../tests/design_guide/rtl). Each case is placed and
 routed out of context, so absolute slack values will differ inside a full design; the comparisons hold.

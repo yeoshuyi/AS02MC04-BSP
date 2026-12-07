@@ -5,13 +5,13 @@ There is no vendor schematic or manual for the AS02MC04. This BSP stands on the 
 people who reverse-engineered the card and published what they found. This page credits each of
 them and says what we took from their work.
 
-- **Facts are cross-checked and cited.** Pin numbers, clock frequencies and observed board
+- Facts are cross-checked and cited. Pin numbers, clock frequencies and observed board
   behaviour are facts. Each one is checked against several sources and, where we could, against
   our own measurements in [`docs/evidence/`](docs/evidence). When a measurement disagrees with a
   source, the measurement wins and the conflict is written down.
-- **No code is copied** from any project whose licence does not allow it. In practice no
+- No code is copied from any project whose licence does not allow it. In practice no
   third-party code is copied at all.
-- **Taxi and Corundum are reference only.** All example RTL in this repository is our own,
+- Taxi and Corundum are reference only. All example RTL in this repository is our own,
   written from scratch.
 
 The short source keys used in [`board/pinout.csv`](board/pinout.csv) and

@@ -42,7 +42,7 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
 | C3 | Hardware evidence | 15 logs in [`docs/evidence/`](docs/evidence/), each with the command that produced it |
 | C4 | Attribution and licence hygiene | ATTRIBUTION.md, sources.md, SPDX check in CI, no third-party code copied |
 | C5 | Documentation quality | README index, hardware reference, pinout, flashing, troubleshooting, per-example READMEs; links checked in CI |
-| C6 | Newcomer ease of use | [Quick start](README.md#quick-start): scan, device-info and blinky in four commands; `make lint sim` without hardware |
+| C6 | Newcomer ease of use | [Usage](README.md#usage): scan, device-info and blinky in a few commands, then flash, own design and PCIe; `make lint sim` without hardware |
 
 ## Known gaps
 
