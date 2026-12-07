@@ -13,7 +13,7 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent.parent
-CHECKED = {".sv", ".v", ".py", ".tcl", ".xdc", ".md", ".mk", ".yml", ".yaml", ".csv", ".xml", ".vlt", ".mjs", ".sh"}
+CHECKED = {".sv", ".v", ".py", ".tcl", ".xdc", ".md", ".mk", ".yml", ".yaml", ".csv", ".xml", ".vlt", ".mjs", ".sh", ".c", ".h"}
 CHECKED_NAMES = {"Makefile"}
 EXEMPT_PREFIXES = ("third_party/", "docs/evidence/")
 EXEMPT_NAMES = {"LICENSE"}
