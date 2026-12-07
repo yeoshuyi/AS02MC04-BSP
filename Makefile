@@ -80,3 +80,4 @@ sim:
 
 test-sw:
 	@$(MAKE) -s -C sw/as02dma test
+	@$(if $(DISPLAY),,$(if $(shell command -v xvfb-run),xvfb-run -a)) $(PYTHON) -m pytest -q sw/tests

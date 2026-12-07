@@ -49,6 +49,7 @@ Without hardware, you can still run the checks:
 ```bash
 make lint                    # Tcl syntax, generated files, links, SPDX headers, Verilator lint
 make sim                     # cocotb testbenches (see docs/dependencies.md for the venv)
+make test-sw                 # host driver and GUI against a mock card
 ```
 
 To start your own design in the Vivado GUI, see [docs/vivado_project.md](docs/vivado_project.md):
@@ -81,6 +82,7 @@ make flash-boot                                                      # reconfigu
 | Vivado board files (loaded and checked in Vivado 2025.1) | ✅ |
 | New-project script for the Vivado GUI (RTL or block design) | ✅ |
 | Kernel-bypass PCIe DMA driver (VFIO, `sw/as02dma`; tested against a mock card) | 🚧 |
+| PCIe card GUI (`sw/as02gui`: identity, SYSMON, LEDs, DMA test) | 🚧 |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
 Track progress in the [milestones](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Amilestone).
@@ -127,6 +129,7 @@ board/
 examples/                 example designs (one directory each)
 lib/rtl/                  reusable SystemVerilog modules
 sw/as02dma/               kernel-bypass (VFIO) driver and tool for the PCIe example
+sw/as02gui/               desktop GUI for the PCIe example
 scripts/                  Vivado Tcl build, program and flash flows, helpers
 tests/                    non-destructive hardware tests and Python tests
 docs/                     guides, sources and hardware evidence
