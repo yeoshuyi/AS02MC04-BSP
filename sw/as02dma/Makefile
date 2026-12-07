@@ -33,7 +33,7 @@ $(BUILD)/as02dma: tools/as02dma.c $(BUILD)/libas02dma.a
 $(BUILD)/test_as02dma: tests/test_as02dma.c $(BUILD)/libas02dma.a
 	$(CC) $(ALL_CFLAGS) -Isrc -o $@ $^
 
-test: $(BUILD)/test_as02dma $(BUILD)/as02dma
+test: all $(BUILD)/test_as02dma
 	$(BUILD)/test_as02dma
 	$(BUILD)/as02dma --mock test
 
