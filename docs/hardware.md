@@ -111,7 +111,8 @@ SYSMON readings at idle, with a design loaded and the card on a powered riser wi
 | VCCBRAM | 0.850 V | 0.825–0.876 V |
 
 The passive heatsink is designed for server airflow, so on an open bench the card needs a fan for
-long runs. `make device-info` and `make -C tests sysmon` fail when the die is above 85 °C.
+long runs. `make device-info` and `make -C tests sysmon` fail when the die is above 85 °C, and every BSP
+bitstream enables the FPGA's over-temperature shutdown (`OVERTEMPSHUTDOWN` in `board/xdc/config.xdc`).
 
 ## Vivado board files
 

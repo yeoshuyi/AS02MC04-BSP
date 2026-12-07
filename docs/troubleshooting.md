@@ -122,5 +122,6 @@ the PCIe core only; it does not reconfigure the FPGA.
 
 ### The card runs hot on a bench
 The passive heatsink is designed for server airflow. On an open bench, use a fan for long transceiver
-tests. `make device-info` and `make -C tests sysmon` fail when the die is above 85 °C.
+tests. `make device-info` and `make -C tests sysmon` fail when the die is above 85 °C, and every BSP
+bitstream enables over-temperature shutdown (`board/xdc/config.xdc`).
 
