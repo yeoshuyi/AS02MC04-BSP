@@ -1,0 +1,82 @@
+<!-- SPDX-License-Identifier: MIT -->
+# as02dma: kernel-bypass driver for the PCIe DMA example
+
+A userspace driver for [`examples/pcie_dma`](../../examples/pcie_dma). The card is handed to the kernel's
+generic `vfio-pci` driver. `libas02dma` then maps the card's BARs into the process and drives the XDMA
+scatter-gather engines itself. DMA buffers are mapped through the IOMMU, so the card can only reach the
+library's own buffer. No kernel module needs to be built or loaded, and a crash cannot take the kernel down.
+
+| | |
+|---|---|
+| `include/as02dma.h` | C API: registers, SYSMON, `as02_dma_write` / `as02_dma_read` |
+| `build/libas02dma.{a,so}` | the library |
+| `build/as02dma` | command-line tool |
+| `--mock` | in-memory model of the card (registers, SYSMON, both DMA engines, 512 KiB) for tests and trying the tools |
+
+## Build and test
+
+```bash
+make            # needs a C11 compiler and Linux headers; no other dependencies
+make test       # unit tests and the self-test against the mock card (no hardware, no root)
+```
+
+## Using it with the card
+
+1. Load the pcie_dma bitstream and make sure the card is enumerated (`lspci -d 10ee:9038`); see the
+   [example README](../../examples/pcie_dma/README.md#running-it-in-a-host).
+2. Enable the IOMMU if it is not on already: add `intel_iommu=on` (Intel) or `amd_iommu=on` (AMD) to the kernel
+   command line and reboot. `ls /sys/kernel/iommu_groups` should list groups.
+3. Bind the card to `vfio-pci` (replace the address with yours):
+
+   ```bash
+   BDF=0000:01:00.0
+   sudo modprobe vfio-pci
+   echo $BDF | sudo tee /sys/bus/pci/devices/$BDF/driver/unbind     # only if another driver has it
+   echo vfio-pci | sudo tee /sys/bus/pci/devices/$BDF/driver_override
+   echo $BDF | sudo tee /sys/bus/pci/drivers_probe
+   ```
+
+   To run as a normal user, give that user the group's device node:
+   `sudo chown $USER /dev/vfio/$(basename $(readlink /sys/bus/pci/devices/$BDF/iommu_group))`.
+   The DMA buffer is locked in memory, so raise `ulimit -l` (memlock) to at least 2 MiB.
+4. Run the tool:
+
+   ```bash
+   build/as02dma info                  # identity, link, LEDs, temperature and supplies
+   build/as02dma test                  # self-test: registers, SYSMON, 512 KiB and random DMA; prints PASS
+   build/as02dma bench                 # DMA throughput in both directions
+   build/as02dma led 5
+   build/as02dma h2c 0x0 image.bin && build/as02dma c2h 0x0 4096 - | xxd | head
+   ```
+
+   With more than one card, pick one with `--device 0000:01:00.0`.
+
+### Hosts without an IOMMU
+
+VFIO also has an unsafe no-IOMMU mode: `sudo modprobe vfio enable_unsafe_noiommu_mode=1` before binding. The
+library then gives the engines physical page addresses (from `/proc/self/pagemap`, which needs root) and
+splits every transfer at 4 KiB page boundaries. The card can then reach all of host memory. Use this mode
+only on a test machine.
+
+## How it works
+
+- `as02_open_vfio` finds the card's IOMMU group, attaches it to a VFIO container, and maps both memory
+  BARs. It recognises the XDMA register BAR by its identifier (`0x1FC0xxxx`), so the BAR order does not
+  matter. It then enables bus mastering and pins a 1 MiB DMA buffer plus a descriptor area at a fixed bus
+  address.
+- Each transfer is copied through that buffer. The library writes the XDMA descriptor list (one
+  descriptor, or one per page in no-IOMMU mode), points the channel's SGDMA registers at it, sets the run
+  bit and polls the channel status (AMD PG195). The engine's error bits and its completed-descriptor
+  count are both checked.
+- There are no interrupts. Polling keeps the driver small, and a busy-wait costs nothing extra for a
+  self-test or a benchmark.
+
+## Status
+
+The library and tool are tested against the mock card, in CI as well, including with AddressSanitizer
+and UBSan. They have not run against the real card yet, because our board sits on a riser without a PCIe
+reference clock. `as02dma test` is the hardware check for when it is in a slot. The kernel-driver route
+([dma_ip_drivers] with [`scripts/pcie_dma_test.py`](../../scripts/pcie_dma_test.py)) remains as an
+alternative.
+
+[dma_ip_drivers]: https://github.com/Xilinx/dma_ip_drivers

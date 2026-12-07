@@ -80,6 +80,7 @@ make flash-boot                                                      # reconfigu
 | I2C EEPROMs / SYSMON / 512 KiB UltraRAM over AXI (board_mgmt) | ✅ |
 | Vivado board files (loaded and checked in Vivado 2025.1) | ✅ |
 | New-project script for the Vivado GUI (RTL or block design) | ✅ |
+| Kernel-bypass PCIe DMA driver (VFIO, `sw/as02dma`; tested against a mock card) | 🚧 |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
 Track progress in the [milestones](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Amilestone).
@@ -125,6 +126,7 @@ board/
   board_files/            Vivado board files (set_param board.repoPaths)
 examples/                 example designs (one directory each)
 lib/rtl/                  reusable SystemVerilog modules
+sw/as02dma/               kernel-bypass (VFIO) driver and tool for the PCIe example
 scripts/                  Vivado Tcl build, program and flash flows, helpers
 tests/                    non-destructive hardware tests and Python tests
 docs/                     guides, sources and hardware evidence

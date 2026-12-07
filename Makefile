@@ -22,7 +22,7 @@ TCL      := $(shell find scripts tests examples board -name '*.tcl' -not -path '
 
 VIVADO_ARGS = source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -nolog -notrace
 
-.PHONY: help hw-scan device-info lint lint-tcl lint-gen lint-links lint-spdx lint-sv sim flash-backup flash-boot new-project
+.PHONY: help hw-scan device-info lint lint-tcl lint-gen lint-links lint-spdx lint-sv sim test-sw flash-backup flash-boot new-project
 
 help:
 	@echo "make hw-scan       list JTAG cables/devices and find the AS02MC04"
@@ -32,6 +32,7 @@ help:
 	@echo "make new-project NAME=<name> DIR=<dir> [FLOW=rtl|bd]   Vivado GUI project for the board"
 	@echo "make lint          Tcl syntax, generated files, Markdown links, SPDX headers, Verilator lint"
 	@echo "make sim           cocotb testbenches (needs .venv, see docs/dependencies.md)"
+	@echo "make test-sw       build the host software (sw/) and run its tests against the mock card"
 	@echo "Variables: JTAG_SERIAL=$(or $(JTAG_SERIAL),<auto>) JTAG_FREQ=$(JTAG_FREQ) VIVADO_SETTINGS=$(VIVADO_SETTINGS)"
 
 hw-scan:
@@ -76,3 +77,6 @@ lint-sv:
 
 sim:
 	$(PYTHON) -m pytest -q tests/py lib/tb $(wildcard examples/*/tb)
+
+test-sw:
+	@$(MAKE) -s -C sw/as02dma test
