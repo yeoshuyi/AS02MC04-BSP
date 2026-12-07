@@ -29,6 +29,9 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
 | R18 | POST-safe flash image | Factory image backed up; blinky (no PCIe core, compressed, 72.9 MHz) written to flash and boots; [docs/flashing.md](docs/flashing.md) | [m3_flash.log](docs/evidence/m3_flash.log) | Done; cold-boot POST in the owner's PC still to be confirmed |
 | R19 | Public repository | [github.com/yeoshuyi/AS02MC04-BSP](https://github.com/yeoshuyi/AS02MC04-BSP) | | Done |
 | R20 | 10G interop with the partner NIC | Procedure for an Intel X520 in [examples/eth_sfp](examples/eth_sfp/README.md#talking-to-a-real-nic-intel-x520--any-10gbase-r-port), host tool [`scripts/eth_frames.py`](scripts/eth_frames.py) | Unit tests in `tests/py` | Procedure ready; not run (no cable fitted) |
+| R21 | New Vivado GUI project | [`scripts/new_project.tcl`](scripts/new_project.tcl), `make new-project` (RTL top level or block design from the board interfaces); [docs/vivado_project.md](docs/vivado_project.md) | [m12_new_project.log](docs/evidence/m12_new_project.log) | Done |
+| R22 | Linux driver for PCIe DMA, kernel bypass | [`sw/as02dma`](sw/as02dma): VFIO userspace driver for the XDMA engines (IOMMU, no-IOMMU fallback), C library and `as02dma` tool, mock card | `make test-sw` in CI (also under ASan/UBSan) | Tested against the mock; hardware test pending a slot |
+| R23 | Simple GUI | [`sw/as02gui`](sw/as02gui): identity, SYSMON, LEDs and DMA throughput over the driver's Python binding | Headless GUI tests in CI | Tested against the mock; hardware test pending a slot |
 
 ## Quality criteria
 
@@ -50,4 +53,6 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
   budget. Tandem PROM configuration would fix this; until then the blinky image is the recommended flash image.
 - **Cold-boot POST.** The POST-safe image is written and boots from flash over JTAG, but a power-cycled POST
   in the owner's PC has not been observed yet.
+- **PCIe software on hardware.** `sw/as02dma` and `sw/as02gui` are tested against a model of the card only;
+  run `as02dma test` once the card is in a slot.
 - **10G interop.** The X520 procedure is ready but not run, because no SFP cable connects the two cards.
