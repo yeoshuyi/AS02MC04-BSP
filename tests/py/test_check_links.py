@@ -15,6 +15,8 @@ import check_links
 def test_slug_matches_github() -> None:
     assert check_links.slug("Speed grade: -1 or -2?") == "speed-grade--1-or--2"
     assert check_links.slug("`foreach` in an XDC file") == "foreach-in-an-xdc-file"
+    assert check_links.slug('"BUFG_GT I pin" (DRC REQP-1849)') == "bufg_gt-i-pin-drc-reqp-1849"
+    assert check_links.slug("_Emphasis_ here") == "emphasis-here"
     assert check_links.slug('"Protocol \'AXI4-Lite\' does not support bursts"') == "protocol-axi4-lite-does-not-support-bursts"
 
 
