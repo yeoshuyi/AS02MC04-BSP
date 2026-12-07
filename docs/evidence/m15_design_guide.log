@@ -1,0 +1,21 @@
+# make -C tests design_guide   (2026-12-07T02:43Z, Vivado 2025.1, xcku3p-ffvb676-1-e, out of context)
+case=delay_rst0 period_ns=2.0 lut=0 srl=32 ff=64 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=1.077
+case=delay_rst1 period_ns=2.0 lut=32 srl=32 ff=95 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=1.051
+case=delay_rst2 period_ns=2.0 lut=32 srl=32 ff=95 ff_async=63 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=0.985
+case=bram_reg0 period_ns=2.0 lut=0 srl=0 ff=12 ff_async=0 bram=8 bram_regs=DOA_REG=0/8,DOB_REG=0/8 dsp=0 dsp_regs=- wns=0.756
+case=bram_reg1_rst0 period_ns=2.0 lut=0 srl=0 ff=12 ff_async=0 bram=8 bram_regs=DOA_REG=0/8,DOB_REG=8/8 dsp=0 dsp_regs=- wns=0.756
+case=bram_reg1_rst1 period_ns=2.0 lut=0 srl=0 ff=12 ff_async=0 bram=8 bram_regs=DOA_REG=0/8,DOB_REG=8/8 dsp=0 dsp_regs=- wns=0.756
+case=bram_reg1_rst2 period_ns=2.0 lut=0 srl=0 ff=84 ff_async=72 bram=8 bram_regs=DOA_REG=0/8,DOB_REG=0/8 dsp=0 dsp_regs=- wns=0.57
+case=dsp_stages0 period_ns=1.6 lut=0 srl=0 ff=0 ff_async=0 bram=0 bram_regs=- dsp=1 dsp_regs=AREG=0/1,BREG=0/1,MREG=0/1,PREG=1/1 wns=-0.163
+case=dsp_stages1 period_ns=1.6 lut=0 srl=0 ff=0 ff_async=0 bram=0 bram_regs=- dsp=1 dsp_regs=AREG=1/1,BREG=1/1,MREG=0/1,PREG=1/1 wns=-0.306
+case=dsp_stages2 period_ns=1.6 lut=0 srl=0 ff=0 ff_async=0 bram=0 bram_regs=- dsp=1 dsp_regs=AREG=1/1,BREG=1/1,MREG=1/1,PREG=1/1 wns=0.445
+case=dsp_stages2_rst1 period_ns=1.6 lut=0 srl=0 ff=0 ff_async=0 bram=0 bram_regs=- dsp=1 dsp_regs=AREG=1/1,BREG=1/1,MREG=1/1,PREG=1/1 wns=0.445
+case=dsp_stages2_rst2 period_ns=1.6 lut=95 srl=0 ff=94 ff_async=94 bram=0 bram_regs=- dsp=1 dsp_regs=AREG=0/1,BREG=0/1,MREG=0/1,PREG=1/1 wns=-0.562
+case=retime_off period_ns=2.5 lut=524 srl=0 ff=620 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=-0.648
+case=retime_synth period_ns=2.5 lut=523 srl=0 ff=722 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=0.375
+case=retime_phys period_ns=2.5 lut=523 srl=0 ff=612 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=-0.388
+case=retime_lut_off period_ns=2.0 lut=514 srl=0 ff=269 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=-0.928
+case=retime_lut_synth period_ns=2.0 lut=512 srl=0 ff=256 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=0.509
+case=retime_lut_phys period_ns=2.0 lut=512 srl=0 ff=274 ff_async=0 bram=0 bram_regs=- dsp=0 dsp_regs=- wns=-0.059
+PASS: design_guide experiments
+exit=0

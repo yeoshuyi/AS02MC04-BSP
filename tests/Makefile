@@ -13,6 +13,7 @@
 #   make sysmon        temperature and supplies over AXI4-Lite -> DRP, compared with JTAG readings
 #   make board_files   Vivado loads board/board_files (no hardware needed)
 #   make new_project   scripts/new_project.tcl: RTL and block-design projects build with timing met (no hardware)
+#   make design_guide  out-of-context experiments behind docs/design_guide.md (~20 min, no hardware)
 
 SHELL := /bin/bash
 ROOT  := $(abspath ..)
@@ -20,7 +21,7 @@ VIVADO_SETTINGS ?= /tools/Xilinx/2025.1/Vivado/settings64.sh
 VIVADO = source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -nolog -notrace
 FILTER = grep -E '^(INFO: [^[]|PASS|FAIL|BSP)'
 
-.PHONY: device-info clocks ibert jtag_axi eth10g eth25g eeprom mem sysmon board_files new_project
+.PHONY: device-info clocks ibert jtag_axi eth10g eth25g eeprom mem sysmon board_files new_project design_guide
 
 device-info:
 	@$(VIVADO) -source device_info.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
@@ -43,6 +44,10 @@ eth10g eth25g: eth%:
 
 board_files:
 	@$(VIVADO) -source board_files.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
+
+design_guide:
+	@mkdir -p build/design_guide
+	@cd build/design_guide && $(VIVADO) -source $(CURDIR)/design_guide/run.tcl 2>&1 | grep -E '^(RESULT|PASS|FAIL|ERROR)'; exit $${PIPESTATUS[0]}
 
 new_project:
 	@rm -rf build/new_project && mkdir -p build/new_project

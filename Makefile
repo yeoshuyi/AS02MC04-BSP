@@ -17,6 +17,7 @@ VIVADO_BATCH = bash -c 'source $(VIVADO_SETTINGS) >/dev/null && vivado -mode bat
 
 VERILATOR_LINT = verilator --lint-only --quiet -Wall lib/lint/verilator.vlt lib/lint/xilinx_stubs.sv -y lib/rtl
 LIB_SV   := $(wildcard lib/rtl/*.sv)
+DG_SV    := $(wildcard tests/design_guide/rtl/*.sv)
 EXAMPLES := $(patsubst examples/%/Makefile,%,$(wildcard examples/*/Makefile))
 TCL      := $(shell find scripts tests examples board -name '*.tcl' -not -path '*/build/*' -not -path '*/.Xil/*' 2>/dev/null)
 
@@ -69,11 +70,11 @@ lint-gen:
 
 # Library modules are linted standalone; each example is linted from its top level.
 lint-sv:
-	@set -e; for f in $(LIB_SV); do $(VERILATOR_LINT) $$f --top-module $$(basename $$f .sv); done
+	@set -e; for f in $(LIB_SV) $(DG_SV); do $(VERILATOR_LINT) $$f --top-module $$(basename $$f .sv); done
 	@set -e; for ex in $(EXAMPLES); do \
 	    top=$$(sed -n 's/^TOP *:= *//p' examples/$$ex/Makefile); \
 	    $(VERILATOR_LINT) $(LIB_SV) examples/$$ex/rtl/*.sv --top-module $$top; done
-	@echo "lint-sv: $(words $(LIB_SV)) library module(s), $(words $(EXAMPLES)) example(s) clean"
+	@echo "lint-sv: $(words $(LIB_SV)) library module(s), $(words $(EXAMPLES)) example(s), $(words $(DG_SV)) design-guide experiment(s) clean"
 
 sim:
 	$(PYTHON) -m pytest -q tests/py lib/tb $(wildcard examples/*/tb)
