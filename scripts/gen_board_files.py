@@ -144,7 +144,7 @@ def interface_xml(name: str, desc: str, kind: str, signals: list[str], ip: str) 
     types = {"diff_clock": "xilinx.com:interface:diff_clock_rtl:1.0", "gpio_out": "xilinx.com:interface:gpio_rtl:1.0",
              "gpio_in": "xilinx.com:interface:gpio_rtl:1.0", "reset_n": "xilinx.com:signal:reset_rtl:1.0",
              "iic": "xilinx.com:interface:iic_rtl:1.0"}
-    mode = "slave" if kind in ("diff_clock",) else "master"
+    mode = "slave" if kind in ("diff_clock", "reset_n") else "master"
     lines = [f'        <interface mode="{mode}" name="{name}" type="{types[kind]}" of_component="{name}">',
              f"          <description>{desc}</description>"]
     if kind == "diff_clock":
@@ -208,7 +208,7 @@ def render_vivado_board(rows: list[dict[str, str]]) -> dict[Path, str]:
         board += interface_xml(name, desc, kind, signals, ip)
     board += ["      </interfaces>", "    </component>"]
     for name, desc, kind, _, _ in BOARD_INTERFACES:
-        sub = {"diff_clock": ' sub_type="system_clock" major_group="Clocks"', "reset_n": ' sub_type="system_reset"',
+        sub = {"diff_clock": ' sub_type="system_clock" major_group="Clocks"', "reset_n": ' sub_type="reset" major_group="Reset"',
                "iic": ' sub_type="mux" major_group="I2C"'}.get(kind, ' sub_type="led" major_group="GPIO"')
         board += [f'    <component name="{name}" display_name="{desc}" type="chip"{sub}>',
                   f"      <description>{desc}</description>", "    </component>"]

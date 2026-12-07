@@ -80,7 +80,7 @@
             </port_map>
           </port_maps>
         </interface>
-        <interface mode="master" name="reset" type="xilinx.com:signal:reset_rtl:1.0" of_component="reset">
+        <interface mode="slave" name="reset" type="xilinx.com:signal:reset_rtl:1.0" of_component="reset">
           <description>Push button SW1, active low</description>
           <parameters><parameter name="rst_polarity" value="0"/></parameters>
           <preferred_ips>
@@ -260,7 +260,7 @@
     <component name="sfp_status_6bits" display_name="SFP MOD_ABS[1:0], LOS[1:0], TX_FAULT[1:0]" type="chip" sub_type="led" major_group="GPIO">
       <description>SFP MOD_ABS[1:0], LOS[1:0], TX_FAULT[1:0]</description>
     </component>
-    <component name="reset" display_name="Push button SW1, active low" type="chip" sub_type="system_reset">
+    <component name="reset" display_name="Push button SW1, active low" type="chip" sub_type="reset" major_group="Reset">
       <description>Push button SW1, active low</description>
     </component>
     <component name="iic_fru" display_name="Local I2C bus (FPGA FRU EEPROM)" type="chip" sub_type="mux" major_group="I2C">
