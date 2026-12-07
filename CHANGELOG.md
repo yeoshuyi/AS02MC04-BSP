@@ -22,6 +22,9 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
   - `eth_sfp`: own 10GBASE-R / 25GBASE-R MAC and PCS on both cages
   - `board_mgmt`: 512 KiB UltraRAM, read-only I2C (FRU EEPROMs, SFP presence) and SYSMON over AXI4-Lite
   - `pcie_dma`: XDMA Gen3 x8 endpoint with AXI4 DMA to UltraRAM and AXI4-Lite registers
+- `make new-project`: Vivado GUI project with the board part, as RTL or block design.
+- `sw/as02dma`: kernel-bypass (VFIO) driver, C library, Python binding and `as02dma` tool for the PCIe example;
+  `sw/as02gui`: desktop GUI on top of it.
 - Reusable SystemVerilog library (`lib/rtl`) with cocotb testbenches (`lib/tb`).
 - Non-destructive hardware tests (`make -C tests ...`) and host scripts for Ethernet and PCIe DMA.
 - Documentation: hardware reference, pinout, flashing, troubleshooting, dependencies, sources and
