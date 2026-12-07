@@ -1,12 +1,11 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Sources and attribution
 
-Credits, authors and licences for every project and article are on the [Attribution](../ATTRIBUTION.md) page. This page is the technical source-key table for the pinout.
+The source keys used in the pinout, with each source's licence and what we took from it. Credits for
+the people behind them are on the [Attribution](../ATTRIBUTION.md) page.
 
-This BSP builds on community reverse-engineering of the AS02MC04. No vendor schematic or manual exists.
-Every source is listed below with its licence and how we use it. Pin numbers, clock frequencies and
-observed board behaviour are treated as facts. Each one is cross-checked and cited, and nothing is
-copied verbatim unless the licence allows it.
+Pin numbers, clock frequencies and observed board behaviour are treated as facts: each one is
+cross-checked and cited, and nothing is copied verbatim unless the licence allows it.
 
 ## Source keys used in `board/pinout.csv` and `docs/pinout.md`
 

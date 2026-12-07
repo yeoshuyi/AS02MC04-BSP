@@ -11,59 +11,75 @@
 [![SystemVerilog](https://img.shields.io/badge/language-SystemVerilog-8A2BE2.svg?style=flat-square)](lib/rtl)
 [![commitlint](https://img.shields.io/github/actions/workflow/status/yeoshuyi/AS02MC04-BSP/commitlint.yml?branch=main&label=commitlint&style=flat-square)](https://github.com/yeoshuyi/AS02MC04-BSP/actions/workflows/commitlint.yml)
 
-[Quick start](#quick-start) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Attribution](ATTRIBUTION.md) · [Contributing](#contributing)
+[Usage](#usage) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Attribution](ATTRIBUTION.md) · [Contributing](#contributing)
 
 </div>
 
 ---
 
-## What is this
+## About
 
-The AS02MC04 is a retired cloud SmartNIC built around an AMD/Xilinx Kintex UltraScale+ **XCKU3P**.
-It has two SFP28 cages and a PCIe Gen3 x8 edge. There is no vendor
-schematic or manual, so this repository collects verified pinouts, constraints, build and flash
-tooling, and example designs. You can go from "card in a slot" to your own bitstream with
-**AMD Vivado 2025.1**. The free edition supports the XCKU3P.
+The AS02MC04 is a retired Alibaba Cloud SmartNIC: an AMD Kintex UltraScale+ XCKU3P with two SFP28 cages
+and a PCIe Gen3 x8 edge. There is no public schematic or manual, so this repository collects what is
+known about the board (a cross-checked pinout, constraints, quirks) together with build and flash
+scripts and example designs. Everything targets AMD Vivado 2025.1, whose free edition covers the XCKU3P.
 
-- **Verified pinout**: 78 signals cross-checked against six community sources
-- **Ready-made constraints**: per-interface XDC fragments plus one master XDC
-- **Read-only bring-up tools**: JTAG scan and device info (IDCODE, DNA, config status, SYSMON)
-- **Safe flashing**: backup, program, verify and boot from the QSPI flash, with a POST-safe image
-- **Clean-room examples**: our own SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream interfaces
-- **Tested**: Verilator lint and cocotb simulation; hardware results kept in [`docs/evidence/`](docs/evidence)
+The examples are written from scratch in SystemVerilog with AXI interfaces. They are linted and
+simulated in CI, and the logs of every hardware run are kept in [`docs/evidence/`](docs/evidence).
 
-## Quick start
+## Usage
 
-You need Vivado 2025.1, GNU Make, Python 3 and a JTAG cable on the board's JTAG header.
-See [docs/dependencies.md](docs/dependencies.md) for the full list.
+You need Vivado 2025.1, GNU Make, Python 3 and a JTAG cable on the board's JTAG header. The full list is
+in [docs/dependencies.md](docs/dependencies.md).
+
+**1. Find the board.** Both commands only read from the card.
 
 ```bash
-make hw-scan                 # find the board on your JTAG cables
-make device-info             # IDCODE, DNA, config status, temperature and rails (read-only)
-make -C examples/blinky      # build the bring-up design (Vivado 2025.1)
-make -C tests clocks         # load it over JTAG and check clocks and bank voltages
+make hw-scan                 # list JTAG cables and find the AS02MC04
+make device-info             # IDCODE, DNA, config status, temperature and supply rails
 ```
 
-Without hardware, you can still run the checks:
+**2. Build and load an example.** Loading over JTAG is temporary; a power cycle brings back whatever is in
+flash. Each example's README covers its build, tests and register map ([list below](#examples)).
 
 ```bash
-make lint                    # Tcl syntax, generated files, links, SPDX headers, Verilator lint
-make sim                     # cocotb testbenches (see docs/dependencies.md for the venv)
-make test-sw                 # host driver and GUI against a mock card
+make -C examples/blinky              # build (a few minutes)
+make -C examples/blinky program      # load over JTAG
+make -C tests clocks                 # check clocks, bank voltages and register access
 ```
 
-To start your own design in the Vivado GUI, see [docs/vivado_project.md](docs/vivado_project.md):
+**3. Make it boot from flash.** Back up the factory image first; it can't be downloaded anywhere. If your
+PC fails POST with the card fitted, writing the blinky image fixes it. [docs/flashing.md](docs/flashing.md)
+has the details, including how to restore the backup.
+
+```bash
+make flash-backup FLASH_BACKUP=~/as02mc04_flash_1.bin                # repeat 3x and vote, see flashing.md
+make -C examples/blinky flash FLASH_BACKUP=~/as02mc04_factory.bin    # erase, program, verify
+make flash-boot                                                      # reboot the FPGA from flash
+```
+
+**4. Start your own design.** This creates a Vivado GUI project with the part, the board files and the
+boot settings already set up ([docs/vivado_project.md](docs/vivado_project.md)). Before you write much RTL,
+skim [docs/design_guide.md](docs/design_guide.md) for what works well on this chip.
 
 ```bash
 make new-project NAME=my_design DIR=~/work FLOW=bd    # or FLOW=rtl for a SystemVerilog top level
 ```
 
-To write the design to flash so it boots on power-up, follow [docs/flashing.md](docs/flashing.md):
+**5. Use it over PCIe.** With [`examples/pcie_dma`](examples/pcie_dma) loaded and the card in a slot,
+[`sw/as02dma`](sw/as02dma) drives it from userspace through VFIO (no kernel module), and
+[`sw/as02gui`](sw/as02gui) is a small desktop GUI on top of it.
 
 ```bash
-make flash-backup FLASH_BACKUP=~/as02mc04_flash_1.bin                # back up first, always
-make -C examples/blinky flash FLASH_BACKUP=~/as02mc04_factory.bin    # erase, program, verify
-make flash-boot                                                      # reconfigure from flash
+make -C sw/as02dma && sw/as02dma/build/as02dma test    # after binding the card to vfio-pci
+```
+
+**No hardware?** The checks still run:
+
+```bash
+make lint                    # Tcl syntax, generated files, links, SPDX headers, Verilator lint
+make sim                     # cocotb testbenches (needs the venv from docs/dependencies.md)
+make test-sw                 # host driver and GUI against a mock card
 ```
 
 ## Status
@@ -105,9 +121,8 @@ The full pin list, with sources and conflicts, is in [docs/pinout.md](docs/pinou
 
 ## Examples
 
-All example code is written from scratch in SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream
-interfaces. Community projects (Taxi, Corundum ports) were used as references for board facts only.
-No code was copied from them.
+The examples use our own SystemVerilog with AXI4, AXI4-Lite and AXI4-Stream interfaces. Community
+projects (Taxi, the Corundum ports) were used as references for board facts only; no code was copied.
 
 | Example | What it shows |
 |---------|---------------|
@@ -152,26 +167,21 @@ docs/                     guides, sources and hardware evidence
 
 ## Safety
 
-- **Always back up the flash before writing to it.** The factory image cannot be downloaded
-  anywhere. Take several readbacks and majority-vote them as described in
-  [docs/flashing.md](docs/flashing.md).
-- **A bad flash image cannot brick the board.** JTAG always works, whatever is in flash, so you
-  can load a bitstream over JTAG and reprogram the flash.
+Always back up the flash before writing to it, and keep the backup somewhere safe. You can't brick the
+board with a bad flash image: JTAG works whatever is in flash, so you can always load a bitstream and
+write the flash again.
 
 ## Contributing
 
-Issues and pull requests are welcome; start with [CONTRIBUTING.md](CONTRIBUTING.md) and the
-[Code of Conduct](CODE_OF_CONDUCT.md). Use the [issue templates](.github/ISSUE_TEMPLATE) and the
-[pull request template](.github/PULL_REQUEST_TEMPLATE.md). Changes are listed in [CHANGELOG.md](CHANGELOG.md). Commits follow
-[Conventional Commits](https://www.conventionalcommits.org/), which CI checks with commitlint.
-Run `make lint` and `make sim` before opening a PR. If you change anything that touches hardware,
-include the log in `docs/evidence/`.
+Issues and pull requests are welcome, especially findings from other boards. See
+[CONTRIBUTING.md](CONTRIBUTING.md) and the [Code of Conduct](CODE_OF_CONDUCT.md); changes are listed in
+[CHANGELOG.md](CHANGELOG.md).
 
 ## Acknowledgements
 
 This BSP builds on community reverse-engineering of the AS02MC04. Every project and article it
-draws on is credited, with its licence and what we used, on the **[Attribution](ATTRIBUTION.md)**
-page. The main ones:
+draws on is credited on the [Attribution](ATTRIBUTION.md) page, with its licence and what we used.
+The main ones:
 
 - **Alex Forencich**, [Taxi](https://github.com/fpganinja/taxi) (AS02MC04 board constraints and device map)
 - **TiferKing**, [as02mc04_hack](https://github.com/TiferKing/as02mc04_hack) (Vivado board files and signal names)

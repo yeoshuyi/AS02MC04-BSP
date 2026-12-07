@@ -1,7 +1,8 @@
 <!-- SPDX-License-Identifier: MIT -->
 # Troubleshooting and known behaviour
 
-This page collects board-specific quirks. Each entry says whether it was **observed** on our bench or is **reported** by others (with the source).
+Board-specific quirks and the fixes we found. Each entry says whether we saw it ourselves (*observed*) or
+someone else did (*reported*, with the source).
 
 ## JTAG
 
@@ -20,15 +21,15 @@ Use Vivado hw_server (all scripts here do). openFPGALoader lists the board as `a
 ### Speed grade: -1 or -2?
 *Reported conflict.* `as02mc04_hack` board files use `xcku3p-ffvb676-2-e`. A DNA lookup in [Chester Gillon's notes](https://gist.github.com/Chester-Gillon/765d6286b1c34c7dc26a7b4c4dd0c48c) reports **1E**,
 and Corundum/Taxi ports use `-1-e`. The speed grade is not in a JTAG-readable register. Run `make device-info`, then enter the DNA in
-[AMD Device Lookup](https://2dbarcode.xilinx.com/scan). **This BSP targets `xcku3p-ffvb676-1-e`**, which is safe on both grades.
+[AMD Device Lookup](https://2dbarcode.xilinx.com/scan). This BSP targets `xcku3p-ffvb676-1-e`, which is safe on both grades.
 *Observed:* VCCINT = 0.850 V, so this is a standard part, not a -1L/-2L low-voltage part.
 
 ## I/O standards
 
 ### LVCMOS18 vs LVCMOS33 on the LEDs, button, SFP sideband and I2C
 *Observed.* The `as02mc04_hack` board files declare these pins LVCMOS18, while Taxi and the Corundum ports use LVCMOS33.
-They sit in HD banks 86 and 87, and SYSMON measured **VCCO = 3.28 V** on both
-([evidence](evidence/m2_clocks.log)). Use **LVCMOS33**. `board/pinout.csv` and the generated XDC already do.
+They sit in HD banks 86 and 87, and SYSMON measured VCCO = 3.28 V on both
+([evidence](evidence/m2_clocks.log)). Use LVCMOS33. `board/pinout.csv` and the generated XDC already do.
 
 ### Only one bank VCCO per SYSMON quadrant
 *Observed.* Asking SYSMONE4 to monitor VCCO of banks 86 and 65 (or 87 and 67) at the same time fails DRC AVAL-208 at
@@ -45,10 +46,10 @@ input reads a few MHz of noise rather than 100 MHz. That is expected and not a b
 
 ### Flash readback differs between reads
 *Observed.* Five full readbacks of the 32 MiB flash over JTAG (Vivado indirect programming) gave five different files:
-- At **15 MHz** TCK, each read contained at most one short corrupted burst (0, 102 and 330 bytes).
-- At **6 MHz**, about 150 kB per read was wrong.
+- At 15 MHz TCK, each read contained at most one short corrupted burst (0, 102 and 330 bytes).
+- At 6 MHz, about 150 kB per read was wrong.
 
-This was reproducible, and the slower clock was worse. A per-byte 2-of-3 vote over the 15 MHz reads gave a
+This was reproducible, and, oddly, the slower clock was worse. A per-byte 2-of-3 vote over the 15 MHz reads gave a
 consistent image ([evidence](evidence/m3_flash.log)). Always take three readbacks and use `scripts/flash_vote.py`.
 Programming is protected by Vivado's verify pass.
 
@@ -115,8 +116,7 @@ carry only x4. Check with `lspci -vv` (`LnkSta`).
 ### The card is not found after loading a bitstream over JTAG
 The host enumerates PCIe at boot. After `make program`, run `echo 1 | sudo tee /sys/bus/pci/rescan`, or
 warm-reboot. A configuration loaded over JTAG usually survives a warm reboot (the slot stays powered),
-but not a power cycle. PERST# (A9) resets
-the PCIe core only; it does not reconfigure the FPGA.
+but not a power cycle. PERST# (A9) resets the PCIe core only; it does not reconfigure the FPGA.
 
 ## Thermal
 

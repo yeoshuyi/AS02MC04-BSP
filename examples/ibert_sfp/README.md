@@ -19,7 +19,7 @@ The test runs entirely inside the chip, so no module or cable is needed. With mo
 fitted, open the bitstream in the Vivado Serial I/O Analyzer, set loopback to *None*, and run a
 far-end or cable-loopback test.
 
-**Result on our board** ([evidence](../../docs/evidence/m4_ibert.log)): 0 errors in about 1.0e12 bits on both
+On our board ([evidence](../../docs/evidence/m4_ibert.log)) there were 0 errors in about 1.0e12 bits on both
 lanes at 10.3125 and 25.0 Gb/s (BER < 1e-12). QPLL0 locked, and injected errors were counted.
 
 ## Notes
