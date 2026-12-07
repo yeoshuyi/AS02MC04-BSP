@@ -57,6 +57,9 @@ make && sudo insmod xdma.ko                         # creates /dev/xdma0_user, _
 sudo scripts/pcie_dma_test.py                      # from this repository
 ```
 
+For kernel bypass (no out-of-tree module, card bound to `vfio-pci`), use [`sw/as02dma`](../../sw/as02dma)
+instead: `as02dma test` runs the same checks from userspace.
+
 `scripts/pcie_dma_test.py` runs these checks:
 
 - The register identity and scratch register, and the link-up bit.
