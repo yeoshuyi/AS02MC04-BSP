@@ -12,6 +12,7 @@
 #   make mem           512 KiB UltraRAM write/read-back over JTAG-to-AXI4
 #   make sysmon        temperature and supplies over AXI4-Lite -> DRP, compared with JTAG readings
 #   make board_files   Vivado loads board/board_files (no hardware needed)
+#   make new_project   scripts/new_project.tcl: RTL and block-design projects build with timing met (no hardware)
 
 SHELL := /bin/bash
 ROOT  := $(abspath ..)
@@ -19,7 +20,7 @@ VIVADO_SETTINGS ?= /tools/Xilinx/2025.1/Vivado/settings64.sh
 VIVADO = source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -nolog -notrace
 FILTER = grep -E '^(INFO: [^[]|PASS|FAIL|BSP)'
 
-.PHONY: device-info clocks ibert jtag_axi eth10g eth25g eeprom mem sysmon board_files
+.PHONY: device-info clocks ibert jtag_axi eth10g eth25g eeprom mem sysmon board_files new_project
 
 device-info:
 	@$(VIVADO) -source device_info.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
@@ -42,6 +43,10 @@ eth10g eth25g: eth%:
 
 board_files:
 	@$(VIVADO) -source board_files.tcl 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
+
+new_project:
+	@rm -rf build/new_project && mkdir -p build/new_project
+	@cd build/new_project && $(VIVADO) -source $(CURDIR)/new_project.tcl -tclargs $(CURDIR)/build/new_project 2>&1 | $(FILTER); exit $${PIPESTATUS[0]}
 
 eeprom mem sysmon:
 	@$(MAKE) -s -C $(ROOT)/examples/board_mgmt

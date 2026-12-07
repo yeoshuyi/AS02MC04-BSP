@@ -51,6 +51,12 @@ make lint                    # Tcl syntax, generated files, links, SPDX headers,
 make sim                     # cocotb testbenches (see docs/dependencies.md for the venv)
 ```
 
+To start your own design in the Vivado GUI, see [docs/vivado_project.md](docs/vivado_project.md):
+
+```bash
+make new-project NAME=my_design DIR=~/work FLOW=bd    # or FLOW=rtl for a SystemVerilog top level
+```
+
 To write the design to flash so it boots on power-up, follow [docs/flashing.md](docs/flashing.md):
 
 ```bash
@@ -73,6 +79,7 @@ make flash-boot                                                      # reconfigu
 | PCIe DMA example (XDMA Gen3 x8; builds and simulates, host test pending) | 🚧 |
 | I2C EEPROMs / SYSMON / 512 KiB UltraRAM over AXI (board_mgmt) | ✅ |
 | Vivado board files (loaded and checked in Vivado 2025.1) | ✅ |
+| New-project script for the Vivado GUI (RTL or block design) | ✅ |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
 Track progress in the [milestones](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Amilestone).
@@ -129,6 +136,7 @@ docs/                     guides, sources and hardware evidence
 |----------|----------|
 | [dependencies.md](docs/dependencies.md) | Tools, versions and hardware you need |
 | [hardware.md](docs/hardware.md) | Block diagram, clocks, transceivers, banks, configuration, power |
+| [vivado_project.md](docs/vivado_project.md) | Start your own design in the Vivado GUI with the board preset |
 | [pinout.md](docs/pinout.md) | Pin-by-pin cross-check and resolved conflicts |
 | [flashing.md](docs/flashing.md) | Backup, program, boot and restore the QSPI flash |
 | [troubleshooting.md](docs/troubleshooting.md) | Known problems and fixes |

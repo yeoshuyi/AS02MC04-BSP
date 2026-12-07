@@ -1,0 +1,5 @@
+# make -C tests new_project   (2026-12-07T00:47Z, Vivado 2025.1)
+INFO: rtl top=as02mc04_rtl WNS=9.127 WHS=0.055 unplaced_ports=0
+INFO: bd top=system_wrapper WNS=6.195 WHS=0.012 unplaced_ports=0
+PASS: new_project (rtl, bd)
+exit=0
