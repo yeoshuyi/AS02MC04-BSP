@@ -142,6 +142,7 @@ docs/                     guides, sources and hardware evidence
 | [dependencies.md](docs/dependencies.md) | Tools, versions and hardware you need |
 | [hardware.md](docs/hardware.md) | Block diagram, clocks, transceivers, banks, configuration, power |
 | [vivado_project.md](docs/vivado_project.md) | Start your own design in the Vivado GUI with the board preset |
+| [design_guide.md](docs/design_guide.md) | Good design practice for the KU3P on this board, with measured experiments |
 | [pinout.md](docs/pinout.md) | Pin-by-pin cross-check and resolved conflicts |
 | [flashing.md](docs/flashing.md) | Backup, program, boot and restore the QSPI flash |
 | [troubleshooting.md](docs/troubleshooting.md) | Known problems and fixes |
