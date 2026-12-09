@@ -153,9 +153,10 @@ module as02mc04_pcie_dma (
     );
 
     // Continuous sequence of calibration, temperature, VCCINT, VCCAUX and VCCBRAM (UG580).
+    // INIT_42 divides the 250 MHz DCLK by 50: the ADC clock must stay at or below 5.2 MHz.
     SYSMONE4 #(
         .INIT_41(16'h2000),
-        .INIT_42(16'h2000),
+        .INIT_42(16'h3200),
         .INIT_46(16'h0000),
         .INIT_48(16'h4701),
         .SYSMON_VUSER0_BANK(0), .SYSMON_VUSER0_MONITOR("NONE"),
