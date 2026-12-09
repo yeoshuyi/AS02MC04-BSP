@@ -60,6 +60,34 @@ async def concurrent_traffic(dut):
         assert await r == n << 16 | i
 
 
+def random_pauses(seed: int, probability: float = 0.3):
+    rng = random.Random(seed)
+    while True:
+        yield int(rng.random() < probability)
+
+
+@cocotb.test(timeout_time=2, timeout_unit="ms")
+async def random_stalls_on_both_sides(dut):
+    """The master and every slave stall each channel at random; decode errors are mixed in."""
+    tb = Tb(dut)
+    await tb.reset()
+    ports = [tb.axil] + tb.rams
+    for n, port in enumerate(ports):
+        for m, channel in enumerate((port.write_if.aw_channel, port.write_if.w_channel, port.write_if.b_channel,
+                                     port.read_if.ar_channel, port.read_if.r_channel)):
+            channel.set_pause_generator(random_pauses(10 * n + m))
+    rng = random.Random(3)
+    addrs = [4 * a for a in rng.sample(range(WINDOW), 100)]    # a quarter of them unmapped
+    image = {addr: rng.getrandbits(32) for addr in addrs}
+    writes = [(addr, cocotb.start_soon(tb.axil.write(addr, image[addr].to_bytes(4, "little")))) for addr in addrs]
+    for addr, task in writes:
+        assert (await task).resp == (AxiResp.OKAY if addr < 3 * WINDOW else AxiResp.DECERR), f"{addr:#x}"
+    image = {addr: value for addr, value in image.items() if addr < 3 * WINDOW}
+    reads = [(addr, cocotb.start_soon(tb.axil.read_dword(addr))) for addr in image]
+    for addr, task in reads:
+        assert await task == image[addr], f"{addr:#x}"
+
+
 @cocotb.test(timeout_time=1, timeout_unit="ms")
 async def unmapped_addresses_decode_error(dut):
     tb = Tb(dut)

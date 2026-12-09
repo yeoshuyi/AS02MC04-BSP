@@ -53,6 +53,41 @@ async def incr_bursts_random(dut):
         assert (await axi.read(addr, length)).data == bytes(model[addr:addr + length])
 
 
+def random_pauses(seed: int, probability: float = 0.3):
+    rng = random.Random(seed)
+    while True:
+        yield int(rng.random() < probability)
+
+
+@cocotb.test()
+async def random_stalls_on_every_channel(dut):
+    """Reads and writes run at once while every channel stalls at random, VALID and READY alike."""
+    axi = await setup(dut)
+    for n, channel in enumerate((axi.write_if.aw_channel, axi.write_if.w_channel, axi.write_if.b_channel,
+                                 axi.read_if.ar_channel, axi.read_if.r_channel)):
+        channel.set_pause_generator(random_pauses(10 + n))
+    rng = random.Random(7)
+    half = BYTES // 2
+    image = bytes(rng.getrandbits(8) for _ in range(half))
+    await axi.write(half, image)
+    model = bytearray((await axi.read(0, half)).data)
+    writes, reads = [], []
+    for _ in range(12):
+        length = rng.randint(1, 300)
+        addr = rng.randrange(0, half - length)
+        data = bytes(rng.getrandbits(8) for _ in range(length))
+        writes.append((addr, data, cocotb.start_soon(axi.write(addr, data))))
+        length = rng.randint(1, 300)
+        addr = rng.randrange(0, half - length)
+        reads.append((addr, length, cocotb.start_soon(axi.read(half + addr, length))))
+    for addr, length, task in reads:
+        assert (await task).data == image[addr:addr + length]
+    for addr, data, task in writes:     # one ID, so the bursts complete in issue order
+        await task
+        model[addr:addr + len(data)] = data
+    assert (await axi.read(0, half)).data == bytes(model)
+
+
 @cocotb.test()
 async def narrow_transfers_and_strobes(dut):
     axi = await setup(dut)
