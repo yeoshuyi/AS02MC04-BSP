@@ -8,7 +8,8 @@
 //   idle count, including a frame end and the next start in the same word
 // * strips the preamble, SFD and FCS; tuser = 1 on the last beat marks a bad FCS, an error
 //   character, or a frame ended by anything other than a terminate character
-// * frames shorter than 5 bytes (before the FCS) are dropped
+// * frames under the 64-byte minimum are passed on, not discarded as runts; only a frame with no
+//   data before its FCS is dropped
 // * no back-pressure: the AXI4-Stream sink must accept a beat on every cycle it is valid
 // * clk_en qualifies the XGMII input (the 64b/66b gearbox delivers 32 blocks in 33 cycles)
 //

@@ -95,6 +95,26 @@ async def model_source_short_frames(dut):
         assert await tb.recv() == (p, 0)
 
 
+@cocotb.test(timeout_time=2, timeout_unit="ms")
+async def tiny_frames_and_fcs_only_frames(dut):
+    """Frames of 1..4 bytes are delivered; a frame of only an FCS has no data and is dropped."""
+    tb = Tb(dut, model_source=False)
+    await tb.reset()
+    rng = random.Random(7)
+    builder = StreamBuilder(tb.lanes)
+    sent = []
+    for n in (1, 2, 3, 4, 0, 1, 4):
+        p = payload(rng, n)
+        builder.add(frame_bytes(p), gap=12)
+        if n:
+            sent.append(p)
+    marker = payload(rng, 64)
+    builder.add(frame_bytes(marker), gap=12)
+    cocotb.start_soon(tb.drive_words(builder.words()))
+    for p in sent + [marker]:
+        assert await tb.recv() == (p, 0), f"{len(p)}-byte frame"
+
+
 @cocotb.test(timeout_time=5, timeout_unit="ms")
 async def every_start_lane_and_minimum_gaps(dut):
     """Starts on every 4-byte lane, gaps from 9 bytes (DIC minimum), frame end and start in one word."""
