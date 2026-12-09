@@ -29,6 +29,7 @@ struct mock {
     uint32_t dma[MOCK_DMA_BAR_BYTES / 4];
     uint8_t card[AS02_MEMORY_BYTES];
     enum mock_fault fault;
+    unsigned idle_polls[2];   /* MOCK_LATE_START: status reads left before channel n starts */
 };
 
 static uint32_t mock_user_read(as02_dev *dev, uint32_t addr)
@@ -126,6 +127,12 @@ static void run_channel(as02_dev *dev, uint32_t ch, uint32_t sg, int to_card)
 static uint32_t mock_dma_read(as02_dev *dev, uint32_t addr)
 {
     struct mock *m = dev->backend;
+    for (int c = 0; c < 2; c++) {
+        const uint32_t ch = c ? XDMA_C2H_CHANNEL : XDMA_H2C_CHANNEL;
+        if (addr == ch + XDMA_CH_STATUS && m->idle_polls[c] && --m->idle_polls[c] == 0) {
+            run_channel(dev, ch, c ? XDMA_C2H_SGDMA : XDMA_H2C_SGDMA, !c);
+        }
+    }
     uint32_t value = m->dma[addr / 4];
     if ((addr & 0xFFFu) == XDMA_CH_STATUS_RC && addr < 0x2000) {
         m->dma[addr / 4] = 0;
@@ -140,6 +147,12 @@ static void mock_dma_write(as02_dev *dev, uint32_t addr, uint32_t value)
     const uint32_t before = m->dma[addr / 4];
     m->dma[addr / 4] = value;
     const int channel_control = addr == XDMA_H2C_CHANNEL + XDMA_CH_CONTROL || addr == XDMA_C2H_CHANNEL + XDMA_CH_CONTROL;
+    if (channel_control && m->fault == MOCK_LATE_START) {
+        if (value & ~before & XDMA_CTRL_RUN) {
+            m->idle_polls[addr == XDMA_C2H_CHANNEL + XDMA_CH_CONTROL] = 3;
+        }
+        return;
+    }
     if (channel_control && m->fault != MOCK_OK) {
         // A hung engine is busy while running; clearing RUN stops it unless it ignores that too.
         const int busy = (value & XDMA_CTRL_RUN) || m->fault == MOCK_HANG_UNSTOPPABLE;
@@ -205,6 +218,7 @@ void as02_mock_fault(as02_dev *dev, enum mock_fault fault)
 {
     struct mock *m = dev->backend;
     m->fault = fault;
+    m->idle_polls[0] = m->idle_polls[1] = 0;
     if (fault == MOCK_OK) {
         m->dma[(XDMA_H2C_CHANNEL + XDMA_CH_STATUS) / 4] = 0;
         m->dma[(XDMA_C2H_CHANNEL + XDMA_CH_STATUS) / 4] = 0;

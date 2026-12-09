@@ -208,11 +208,13 @@ static int run_engine(as02_dev *dev, enum dma_dir dir, unsigned count)
     dev->ops->dma_write(dev, ch + XDMA_CH_CONTROL,
                         XDMA_CTRL_RUN | XDMA_CTRL_IE_DESC_STOPPED | XDMA_CTRL_IE_DESC_COMPLETE | XDMA_CTRL_IE_ERRORS);
 
+    // The last descriptor has STOP set, so a finished list always raises descriptor-stopped. Not-busy
+    // alone is no proof: the first poll can see the engine before it has started.
     const uint64_t deadline = now_us() + dev->poll_timeout_us;
     uint32_t status;
     for (;;) {
         status = dev->ops->dma_read(dev, ch + XDMA_CH_STATUS);
-        if (!(status & XDMA_STAT_BUSY) || (status & (XDMA_STAT_DESC_STOPPED | XDMA_STAT_ERRORS))) {
+        if (status & (XDMA_STAT_DESC_STOPPED | XDMA_STAT_ERRORS)) {
             break;
         }
         if (now_us() > deadline) {

@@ -96,8 +96,11 @@ as02_dev *as02_alloc(const struct as02_ops *ops, void *backend);
 /* Mock with scattered per-page bus addresses, as in VFIO no-IOMMU mode. For tests. */
 int as02_open_mock_paged(as02_dev **dev);
 
-/* Make the mock's engines misbehave, for tests: they stay busy until stopped, or ignore the stop too. */
-enum mock_fault { MOCK_OK, MOCK_HANG, MOCK_HANG_UNSTOPPABLE };
+/*
+ * Make the mock's engines misbehave, for tests: they stay busy until stopped, or ignore the stop too,
+ * or (MOCK_LATE_START) still read idle for the first few status polls after RUN before they start.
+ */
+enum mock_fault { MOCK_OK, MOCK_HANG, MOCK_HANG_UNSTOPPABLE, MOCK_LATE_START };
 void as02_mock_fault(as02_dev *dev, enum mock_fault fault);
 
 #endif
