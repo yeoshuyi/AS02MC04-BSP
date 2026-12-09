@@ -8,7 +8,7 @@ With the card in a slot, the bitstream loaded and the driver installed (see the 
     sudo scripts/pcie_dma_test.py                    # identity, link, SYSMON, DMA round trips
     sudo scripts/pcie_dma_test.py --device xdma1     # a second card
 
-The driver exposes BAR 1 (AXI4-Lite) as /dev/<dev>_user and the DMA channels as /dev/<dev>_h2c_0
+The driver exposes BAR 0 (AXI4-Lite) as /dev/<dev>_user and the DMA channels as /dev/<dev>_h2c_0
 (host to card) and /dev/<dev>_c2h_0 (card to host); a file offset is a card AXI address.
 Exit 0 = PASS, 1 = FAIL, 2 = setup problem.
 """

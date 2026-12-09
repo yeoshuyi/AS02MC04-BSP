@@ -14,7 +14,7 @@ import pcie_dma_test as t
 
 
 def make_card(tmp_path: Path, link_up: bool = True, corrupt: bool = False) -> t.Card:
-    """BAR 1 image with the example's registers; one memory file shared by both DMA directions."""
+    """BAR 0 image with the example's registers; one memory file shared by both DMA directions."""
     user = bytearray(0x2000)
     struct.pack_into("<I", user, t.REG_ID, t.ID)
     struct.pack_into("<I", user, t.REG_EXAMPLE, t.EXAMPLE)
