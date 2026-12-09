@@ -49,6 +49,10 @@ module bsp_axil_i2c_reader #(
     output logic [BUSES-1:0]  sda_drive_low
 );
 
+    if (BUSES < 1 || BUSES > 16) begin : g_bad_buses
+        $error("bsp_axil_i2c_reader: BUSES must be 1 to 16 (CONTROL has a 4-bit bus number)");
+    end
+
     localparam logic [1:0] OP_START = 2'd0, OP_STOP = 2'd1, OP_WRITE = 2'd2, OP_READ = 2'd3;
     localparam int unsigned BUS_W = BUSES > 1 ? $clog2(BUSES) : 1;
 

@@ -53,6 +53,13 @@ module bsp_axil_demux #(
     output logic [SLAVES-1:0]           m_axil_rready
 );
 
+    if (SLAVES < 1) begin : g_bad_slaves
+        $error("bsp_axil_demux: SLAVES must be at least 1");
+    end
+    if (WINDOW_W < 2 || WINDOW_W >= ADDR_W) begin : g_bad_window_w
+        $error("bsp_axil_demux: WINDOW_W must be at least 2 and less than ADDR_W");
+    end
+
     localparam int unsigned SEL_W = SLAVES > 1 ? $clog2(SLAVES) : 1;
     localparam logic [1:0]  DECERR = 2'b11;
 

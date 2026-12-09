@@ -22,6 +22,10 @@ module bsp_baser_rx_gearbox #(
     output logic                  out_valid
 );
 
+    if (DATA_W == 0 || DATA_W % 64 != 0) begin : g_bad_data_w
+        $error("bsp_baser_rx_gearbox: DATA_W must be a multiple of 64");
+    end
+
     localparam int unsigned BLOCKS = DATA_W / 64;
     localparam int unsigned OUT_W  = 66 * BLOCKS;
     localparam int unsigned BUF_W  = OUT_W + DATA_W;

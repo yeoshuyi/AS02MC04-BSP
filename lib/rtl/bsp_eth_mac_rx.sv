@@ -41,6 +41,10 @@ module bsp_eth_mac_rx #(
     output logic                 m_axis_tuser
 );
 
+    if (!(DATA_W inside {64, 128})) begin : g_bad_data_w
+        $error("bsp_eth_mac_rx: DATA_W must be 64 or 128");
+    end
+
     localparam int unsigned W      = DATA_W / 8;        // lanes per word
     localparam int unsigned QW     = W / 4;             // quads per word
     localparam int unsigned RING_Q = 4 * QW;            // ring size in quads (four words)

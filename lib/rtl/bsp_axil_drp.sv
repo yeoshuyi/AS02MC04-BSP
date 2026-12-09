@@ -42,6 +42,13 @@ module bsp_axil_drp #(
     input  wire                   drp_rdy
 );
 
+    if (DRP_ADDR_W < 1 || ADDR_W < DRP_ADDR_W + 2) begin : g_bad_addr_w
+        $error("bsp_axil_drp: ADDR_W must be at least DRP_ADDR_W + 2");
+    end
+    if (TIMEOUT < 2) begin : g_bad_timeout
+        $error("bsp_axil_drp: TIMEOUT must be at least 2");
+    end
+
     localparam logic [1:0] OKAY = 2'b00, SLVERR = 2'b10;
 
     logic                       busy, is_write;

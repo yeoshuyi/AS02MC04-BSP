@@ -21,6 +21,10 @@ module bsp_baser_block_lock #(
     output logic                 locked
 );
 
+    if (!(BLOCKS inside {1, 2, 4})) begin : g_bad_blocks
+        $error("bsp_baser_block_lock: BLOCKS must be 1, 2 or 4");
+    end
+
     localparam int unsigned SETTLE_CYCLES = 4;
 
     logic [2:0] invalid_now;   // invalid headers in this cycle

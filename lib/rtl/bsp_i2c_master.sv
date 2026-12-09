@@ -34,6 +34,10 @@ module bsp_i2c_master #(
     output logic        sda_drive_low
 );
 
+    if (I2C_HZ == 0 || CLK_HZ < 4 * I2C_HZ) begin : g_bad_rate
+        $error("bsp_i2c_master: CLK_HZ must be at least 4 * I2C_HZ");
+    end
+
     localparam logic [1:0] OP_START = 2'd0;
     localparam logic [1:0] OP_STOP  = 2'd1;
     localparam logic [1:0] OP_WRITE = 2'd2;

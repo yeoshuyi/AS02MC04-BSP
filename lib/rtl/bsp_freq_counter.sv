@@ -20,6 +20,10 @@ module bsp_freq_counter #(
     output logic [31:0]      updates      // increments every completed gate window
 );
 
+    if (GATE_CYCLES < 2) begin : g_bad_gate
+        $error("bsp_freq_counter: GATE_CYCLES must be at least 2");
+    end
+
     function automatic logic [WIDTH-1:0] bin2gray(input logic [WIDTH-1:0] b);
         return b ^ (b >> 1);
     endfunction
@@ -45,7 +49,7 @@ module bsp_freq_counter #(
     // ref_clk domain.
     (* ASYNC_REG = "TRUE" *) logic [WIDTH-1:0] gray_sync1, gray_sync2;
     logic [WIDTH-1:0] snap_bin, last_bin;
-    localparam int unsigned GATE_W = $clog2(GATE_CYCLES);
+    localparam int unsigned GATE_W = GATE_CYCLES > 1 ? $clog2(GATE_CYCLES) : 1;
     localparam logic [GATE_W-1:0] GATE_LAST = GATE_W'(GATE_CYCLES - 1);
     logic [GATE_W-1:0] gate_cnt;
     logic primed;  // first gate only records a baseline

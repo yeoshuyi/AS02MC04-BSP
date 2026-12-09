@@ -17,6 +17,10 @@ module bsp_crc32_word #(
     output logic [31:0]       crc_out
 );
 
+    if (DATA_W == 0 || DATA_W % 8 != 0) begin : g_bad_data_w
+        $error("bsp_crc32_word: DATA_W must be a whole number of bytes");
+    end
+
     localparam int unsigned IN_W = DATA_W + 32;
     typedef logic [31:0][IN_W-1:0] crc_map_t;
 
