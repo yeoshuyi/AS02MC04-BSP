@@ -27,3 +27,22 @@ clockInfo.txt
 cong/
 *_CongestedCLBsAndNets.txt
 tight_setup_hold_pins.txt
+# Vivado output when a flow is run by hand outside build/
+vivado*.log
+vivado*.backup.*
+hs_err_pid*.log
+webtalk*
+usage_statistics_webtalk.*
+*.dcp
+*.bit
+*.mcs
+*.prm
+*.ltx
+# tool caches, editors, OS
+.pytest_cache/
+.ruff_cache/
+*.swp
+*~
+.vscode/
+.idea/
+.DS_Store
