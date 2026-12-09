@@ -168,6 +168,25 @@ async def bad_fcs_and_error_character(dut):
     assert await tb.recv() == (good, 0)
 
 
+@cocotb.test(timeout_time=2, timeout_unit="ms")
+async def error_in_first_data_word(dut):
+    """An error character before the first whole data word must still end in a frame with tuser set."""
+    tb = Tb(dut, model_source=False)
+    await tb.reset()
+    rng = random.Random(8)
+    builder = StreamBuilder(tb.lanes)
+    for position in (0, 3, tb.lanes - 1):
+        errored = frame_bytes(payload(rng, 100))
+        errored[8 + position] = (ERROR, 1)      # 8 = start character and preamble
+        builder.add(errored, gap=12)
+    good = payload(rng, 100)
+    builder.add(frame_bytes(good), gap=12)
+    cocotb.start_soon(tb.drive_words(builder.words()))
+    for position in (0, 3, tb.lanes - 1):
+        assert (await tb.recv())[1] == 1, f"error character at data byte {position} lost the frame"
+    assert await tb.recv() == (good, 0)
+
+
 @pytest.mark.parametrize("data_w", [64, 128])
 def test_bsp_eth_mac_rx(data_w: int) -> None:
     from sim_runner import ROOT, run

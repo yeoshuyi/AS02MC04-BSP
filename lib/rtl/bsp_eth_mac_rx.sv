@@ -182,7 +182,7 @@ module bsp_eth_mac_rx #(
     logic              held, tail_pending;
     logic [DATA_W-1:0] held_d, tail_d;
     logic [W-1:0]      tail_keep;
-    logic              tail_tag;
+    logic              tail_tag, tail_bad;
     logic [31:0]       crc;
     logic              tag;           // alternates per frame end, so two results can be in flight
     beat_t             beat;
@@ -203,8 +203,8 @@ module bsp_eth_mac_rx #(
         beat    <= '0;
         f_valid <= 1'b0;
         if (tail_pending) begin
-            beat         <= '{valid: 1'b1, data: tail_d, keep: tail_keep, last: 1'b1, bad: 1'b0, check: 1'b1,
-                              tag: tail_tag};
+            beat         <= '{valid: 1'b1, data: tail_d, keep: tail_keep, last: 1'b1, bad: tail_bad,
+                              check: !tail_bad, tag: tail_tag};
             tail_pending <= 1'b0;
         end
         if (a_valid) begin
@@ -221,6 +221,13 @@ module bsp_eth_mac_rx #(
                 if (!a_term) begin
                     if (held && !a_sof) begin
                         beat <= '{valid: 1'b1, data: held_d, keep: '1, last: 1'b1, bad: 1'b1, check: 1'b0, tag: 1'b0};
+                    end else begin
+                        // Nothing is held yet: send this word as a one-beat bad frame, so the frame
+                        // is counted as bad instead of disappearing.
+                        tail_d       <= a_data;
+                        tail_bad     <= 1'b1;
+                        tail_keep    <= '1;
+                        tail_pending <= 1'b1;
                     end
                 end else begin
                     f_valid <= 1'b1;
@@ -236,6 +243,7 @@ module bsp_eth_mac_rx #(
                                       tag: 1'b0};
                         end
                         tail_d       <= a_data;
+                        tail_bad     <= 1'b0;
                         tail_tag     <= tag;
                         tail_keep    <= keep_bytes(32'(a_ctrl_lane) - 4);
                         tail_pending <= 1'b1;
