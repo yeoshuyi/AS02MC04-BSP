@@ -6,7 +6,8 @@
 // cannot be changed through it. One transaction reads up to 256 bytes:
 //   START, dev+W, address bytes, repeated START, dev+R, LENGTH bytes (last one NACKed), STOP
 // With ADDR_BYTES = 0 it is a plain read from the current pointer. Register map (32-bit words):
-//   0x00 CONTROL  W   [0] go; [5:4] ADDR_BYTES (0..2); [11:8] bus number (< BUSES)
+//   0x00 CONTROL  W   [0] go; [5:4] ADDR_BYTES (0..2); [11:8] bus number (< BUSES; a bus the
+//                     instance does not have ends at once with done and no acknowledge)
 //   0x04 STATUS   R   [0] busy, [1] done, [2] no acknowledge (the transaction was abandoned)
 //   0x08 DEVICE   RW  [6:0] 7-bit device address
 //   0x0C ADDRESS  RW  [15:0] first byte address
@@ -58,6 +59,7 @@ module bsp_axil_i2c_reader #(
     logic [BUS_W-1:0] bus;
     logic             busy, done, nack;
     logic             go;
+    logic             bus_missing;   // the last go named a bus this instance does not have
 
     logic [31:0] buffer [64];   // read data, four bytes per word
     logic [31:0] buffer_rdata;
@@ -81,9 +83,10 @@ module bsp_axil_i2c_reader #(
             if (s_axil_wstrb == 4'hF) begin
                 case (s_axil_awaddr)
                     12'h000: if (!busy) begin
-                        go         <= s_axil_wdata[0];
-                        addr_bytes <= s_axil_wdata[5:4] > 2'd2 ? 2'd2 : s_axil_wdata[5:4];
-                        bus        <= BUS_W'(s_axil_wdata[11:8]);
+                        go          <= s_axil_wdata[0];
+                        addr_bytes  <= s_axil_wdata[5:4] > 2'd2 ? 2'd2 : s_axil_wdata[5:4];
+                        bus_missing <= 32'(s_axil_wdata[11:8]) >= BUSES;
+                        if (32'(s_axil_wdata[11:8]) < BUSES) bus <= BUS_W'(s_axil_wdata[11:8]);
                     end
                     12'h008: device  <= s_axil_wdata[6:0];
                     12'h00C: address <= s_axil_wdata[15:0];
@@ -119,6 +122,7 @@ module bsp_axil_i2c_reader #(
             length           <= 9'd1;
             addr_bytes       <= '0;
             bus              <= '0;
+            bus_missing      <= 1'b0;
         end
     end
 
@@ -152,7 +156,10 @@ module bsp_axil_i2c_reader #(
 
     always_ff @(posedge clk) begin
         if (op_valid && op_ready) waiting <= 1'b1;
-        if (go) begin
+        if (go && bus_missing) begin
+            done <= 1'b1;
+            nack <= 1'b1;
+        end else if (go) begin
             state     <= S_START;
             busy      <= 1'b1;
             done      <= 1'b0;
