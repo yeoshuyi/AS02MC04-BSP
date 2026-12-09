@@ -8,7 +8,8 @@
 //   idle count, including a frame end and the next start in the same word
 // * strips the preamble, SFD and FCS; tuser = 1 on the last beat marks a bad FCS, an error
 //   character, or a frame ended by anything other than a terminate character
-// * frames shorter than 5 bytes (before the FCS) are dropped
+// * frames under the 64-byte minimum are passed on, not discarded as runts; only a frame with no
+//   data before its FCS is dropped
 // * no back-pressure: the AXI4-Stream sink must accept a beat on every cycle it is valid
 // * clk_en qualifies the XGMII input (the 64b/66b gearbox delivers 32 blocks in 33 cycles)
 //
@@ -39,6 +40,10 @@ module bsp_eth_mac_rx #(
     output logic                 m_axis_tlast,
     output logic                 m_axis_tuser
 );
+
+    if (!(DATA_W inside {64, 128})) begin : g_bad_data_w
+        $error("bsp_eth_mac_rx: DATA_W must be 64 or 128");
+    end
 
     localparam int unsigned W      = DATA_W / 8;        // lanes per word
     localparam int unsigned QW     = W / 4;             // quads per word
@@ -177,7 +182,7 @@ module bsp_eth_mac_rx #(
     logic              held, tail_pending;
     logic [DATA_W-1:0] held_d, tail_d;
     logic [W-1:0]      tail_keep;
-    logic              tail_tag;
+    logic              tail_tag, tail_bad;
     logic [31:0]       crc;
     logic              tag;           // alternates per frame end, so two results can be in flight
     beat_t             beat;
@@ -198,8 +203,8 @@ module bsp_eth_mac_rx #(
         beat    <= '0;
         f_valid <= 1'b0;
         if (tail_pending) begin
-            beat         <= '{valid: 1'b1, data: tail_d, keep: tail_keep, last: 1'b1, bad: 1'b0, check: 1'b1,
-                              tag: tail_tag};
+            beat         <= '{valid: 1'b1, data: tail_d, keep: tail_keep, last: 1'b1, bad: tail_bad,
+                              check: !tail_bad, tag: tail_tag};
             tail_pending <= 1'b0;
         end
         if (a_valid) begin
@@ -216,6 +221,13 @@ module bsp_eth_mac_rx #(
                 if (!a_term) begin
                     if (held && !a_sof) begin
                         beat <= '{valid: 1'b1, data: held_d, keep: '1, last: 1'b1, bad: 1'b1, check: 1'b0, tag: 1'b0};
+                    end else begin
+                        // Nothing is held yet: send this word as a one-beat bad frame, so the frame
+                        // is counted as bad instead of disappearing.
+                        tail_d       <= a_data;
+                        tail_bad     <= 1'b1;
+                        tail_keep    <= '1;
+                        tail_pending <= 1'b1;
                     end
                 end else begin
                     f_valid <= 1'b1;
@@ -231,6 +243,7 @@ module bsp_eth_mac_rx #(
                                       tag: 1'b0};
                         end
                         tail_d       <= a_data;
+                        tail_bad     <= 1'b0;
                         tail_tag     <= tag;
                         tail_keep    <= keep_bytes(32'(a_ctrl_lane) - 4);
                         tail_pending <= 1'b1;

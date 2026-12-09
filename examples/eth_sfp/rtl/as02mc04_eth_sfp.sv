@@ -139,6 +139,8 @@ module as02mc04_eth_sfp #(
                 .DIV(3'd1), .O(rx_clk[g])
             );
         end
+        // Asynchronous clear, unlike the rest of the design: the recovered clock is stopped (BUFG_GT
+        // held in CLR) exactly while rx_pma_reset_done is low, so a synchronous reset would never act.
         logic [1:0] active_sr;
         always_ff @(posedge rx_clk[g] or negedge rx_pma_reset_done[g]) begin
             if (!rx_pma_reset_done[g]) begin

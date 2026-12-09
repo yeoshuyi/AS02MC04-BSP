@@ -21,6 +21,10 @@ module bsp_baser_tx_gearbox #(
     output logic [DATA_W-1:0]     out_data
 );
 
+    if (DATA_W == 0 || DATA_W % 64 != 0) begin : g_bad_data_w
+        $error("bsp_baser_tx_gearbox: DATA_W must be a multiple of 64");
+    end
+
     localparam int unsigned BLOCKS = DATA_W / 64;
     localparam int unsigned IN_W   = 66 * BLOCKS;
     localparam int unsigned CNT_W  = $clog2(DATA_W) + 1;

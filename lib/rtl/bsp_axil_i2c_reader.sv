@@ -13,6 +13,7 @@
 //   0x0C ADDRESS  RW  [15:0] first byte address
 //   0x10 LENGTH   RW  [8:0] bytes to read, 1..256
 //   0x400..0x4FF  R   read data, byte n at 0x400 + n (four bytes per word, little-endian)
+// Writes to CONTROL, DEVICE, ADDRESS and LENGTH are ignored while a transaction is busy.
 
 `default_nettype none
 
@@ -48,6 +49,10 @@ module bsp_axil_i2c_reader #(
     output logic [BUSES-1:0]  sda_drive_low
 );
 
+    if (BUSES < 1 || BUSES > 16) begin : g_bad_buses
+        $error("bsp_axil_i2c_reader: BUSES must be 1 to 16 (CONTROL has a 4-bit bus number)");
+    end
+
     localparam logic [1:0] OP_START = 2'd0, OP_STOP = 2'd1, OP_WRITE = 2'd2, OP_READ = 2'd3;
     localparam int unsigned BUS_W = BUSES > 1 ? $clog2(BUSES) : 1;
 
@@ -81,8 +86,10 @@ module bsp_axil_i2c_reader #(
         if (do_write) begin
             s_axil_bvalid <= 1'b1;
             if (s_axil_wstrb == 4'hF) begin
-                case (s_axil_awaddr)
-                    12'h000: if (!busy) begin
+                // The sequencer reads the setup registers throughout a transaction, so they only
+                // change while it is idle.
+                if (!busy && !go) case (s_axil_awaddr)
+                    12'h000: begin
                         go          <= s_axil_wdata[0];
                         addr_bytes  <= s_axil_wdata[5:4] > 2'd2 ? 2'd2 : s_axil_wdata[5:4];
                         bus_missing <= 32'(s_axil_wdata[11:8]) >= BUSES;

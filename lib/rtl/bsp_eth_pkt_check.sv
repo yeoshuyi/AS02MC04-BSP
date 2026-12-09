@@ -26,6 +26,10 @@ module bsp_eth_pkt_check #(
     output logic [31:0]          seq_errors
 );
 
+    if (!(DATA_W inside {64, 128})) begin : g_bad_data_w
+        $error("bsp_eth_pkt_check: DATA_W must be 64 or 128");
+    end
+
     localparam int unsigned W     = DATA_W / 8;
     localparam int unsigned UNITS = W / 8;
     localparam int unsigned SEQ_WORD = 2 / UNITS;        // word holding unit 2

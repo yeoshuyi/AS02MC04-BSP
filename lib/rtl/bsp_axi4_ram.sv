@@ -53,6 +53,19 @@ module bsp_axi4_ram #(
     input  wire                 s_axi_rready
 );
 
+    if (!(DATA_W inside {8, 16, 32, 64, 128, 256, 512, 1024})) begin : g_bad_data_w
+        $error("bsp_axi4_ram: DATA_W must be a power of two from 8 to 1024");
+    end
+    if ((BYTES & (BYTES - 1)) != 0 || BYTES < DATA_W / 4) begin : g_bad_bytes
+        $error("bsp_axi4_ram: BYTES must be a power of two of at least two data words");
+    end
+    if (ADDR_W < $clog2(BYTES)) begin : g_bad_addr_w
+        $error("bsp_axi4_ram: ADDR_W must cover BYTES");
+    end
+    if (RAM_STYLE != "block" && RAM_STYLE != "ultra") begin : g_bad_ram_style
+        $error("bsp_axi4_ram: RAM_STYLE must be \"block\" or \"ultra\"");
+    end
+
     localparam int unsigned STRB_W = DATA_W / 8;
     localparam int unsigned WORDS  = BYTES / STRB_W;
     localparam int unsigned WORD_W = $clog2(WORDS);

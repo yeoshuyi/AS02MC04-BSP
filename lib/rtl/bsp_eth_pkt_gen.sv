@@ -32,6 +32,10 @@ module bsp_eth_pkt_gen #(
     output logic [31:0]          frame_count
 );
 
+    if (!(DATA_W inside {64, 128})) begin : g_bad_data_w
+        $error("bsp_eth_pkt_gen: DATA_W must be 64 or 128");
+    end
+
     localparam int unsigned W     = DATA_W / 8;
     localparam int unsigned UNITS = W / 8;                 // 8-byte pattern units per word
     localparam int unsigned SHIFT = $clog2(W);

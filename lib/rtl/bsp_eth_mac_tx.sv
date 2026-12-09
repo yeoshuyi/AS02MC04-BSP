@@ -40,6 +40,10 @@ module bsp_eth_mac_tx #(
     output logic [DATA_W/8-1:0]  xgmii_txc
 );
 
+    if (!(DATA_W inside {64, 128})) begin : g_bad_data_w
+        $error("bsp_eth_mac_tx: DATA_W must be 64 or 128");
+    end
+
     localparam int unsigned W          = DATA_W / 8;         // lanes (bytes) per word
     localparam int unsigned MIN_BYTES  = 60;                 // minimum frame length without FCS
     localparam int unsigned IFG        = 12;

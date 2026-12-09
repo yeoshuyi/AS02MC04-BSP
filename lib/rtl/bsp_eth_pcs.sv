@@ -32,6 +32,10 @@ module bsp_eth_pcs #(
     output logic                 rx_block_lock
 );
 
+    if (!(DATA_W inside {64, 128})) begin : g_bad_data_w
+        $error("bsp_eth_pcs: DATA_W must be 64 or 128");
+    end
+
     localparam int unsigned BLOCKS = DATA_W / 64;
 
     // ------------------------------------------------------------------ transmit

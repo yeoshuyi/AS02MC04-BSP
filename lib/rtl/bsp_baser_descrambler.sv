@@ -20,6 +20,10 @@ module bsp_baser_descrambler #(
     output logic [DATA_W-1:0]       out_payload
 );
 
+    if (DATA_W == 0 || DATA_W % 64 != 0) begin : g_bad_data_w
+        $error("bsp_baser_descrambler: DATA_W must be a multiple of 64");
+    end
+
     logic [57:0] state;   // the last 58 received bits, state[57] most recent
 
     always_ff @(posedge clk) begin

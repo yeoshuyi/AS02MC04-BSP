@@ -21,6 +21,10 @@ module bsp_baser_scrambler #(
     output logic [DATA_W-1:0]       out_payload
 );
 
+    if (DATA_W == 0 || DATA_W % 64 != 0) begin : g_bad_data_w
+        $error("bsp_baser_scrambler: DATA_W must be a multiple of 64");
+    end
+
     logic [57:0] state;   // the last 58 scrambled bits, state[57] most recent
 
     // Scrambled bit i depends on scrambled bits i-39 and i-58, which may belong to this same word.

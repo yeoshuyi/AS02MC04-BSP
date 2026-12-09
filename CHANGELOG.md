@@ -47,8 +47,14 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
 - `flash.tcl` checks its arguments before opening the board; failed JTAG-to-AXI transactions are no
   longer hidden by `-quiet`.
 - `analyze_flash.py` handles empty and truncated dumps.
+- `bsp_eth_mac_rx`: a frame broken by an error character in its first data word is delivered as a bad
+  frame (tuser set) instead of disappearing.
+- `bsp_axil_i2c_reader`: writes to DEVICE, ADDRESS and LENGTH are ignored while a transaction runs, as
+  writes to CONTROL already were.
+- Builds fail when a `set_bus_skew` constraint is violated; Vivado reports these outside WNS/WHS.
 
 ### Changed
+- Library modules stop elaboration with a message when a parameter is set to a value they do not support.
 - `make test-sw` also runs the driver tests under AddressSanitizer and UBSan.
 - `sw/as02dma` uses a 2 MiB hugepage for its DMA buffer when one is available; `as02dma bench` also reports
   64-byte transfer latency.
