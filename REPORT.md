@@ -25,7 +25,7 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
 | R14 | Attribution and licences | [ATTRIBUTION.md](ATTRIBUTION.md), [docs/sources.md](docs/sources.md), SPDX header on every source file; third-party projects used for facts only | `make lint-spdx` | Done |
 | R15 | Range of sources | Blogs (controlpaths), OSS projects (Taxi, Corundum ports, as02mc04_hack, LiteX), Chinese forum (cnblogs), gists; see [docs/sources.md](docs/sources.md) | | Done |
 | R16 | Hardware validation, non-destructive | Every hardware result above came from JTAG volatile configuration. The only flash write followed a verified triple backup of the factory image | [m3_flash.log](docs/evidence/m3_flash.log) | Done |
-| R17 | Own SystemVerilog with AXI | All RTL in `lib/rtl` and `examples/*/rtl` is our own SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream ports, each library module with a cocotb test | `make lint-sv`, `make sim` (45 tests in CI) | Done |
+| R17 | Own SystemVerilog with AXI | All RTL in `lib/rtl` and `examples/*/rtl` is our own SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream ports, each library module with a cocotb test | `make lint-sv`, `make sim` (49 tests in CI) | Done |
 | R18 | POST-safe flash image | Factory image backed up; blinky (no PCIe core, compressed, 72.9 MHz) written to flash and boots; [docs/flashing.md](docs/flashing.md) | [m3_flash.log](docs/evidence/m3_flash.log) | Done; cold-boot POST in the owner's PC still to be confirmed |
 | R19 | Public repository | [github.com/yeoshuyi/AS02MC04-BSP](https://github.com/yeoshuyi/AS02MC04-BSP) | | Done |
 | R20 | 10G interop with the partner NIC | Procedure for an Intel X520 in [examples/eth_sfp](examples/eth_sfp/README.md#talking-to-a-real-nic-intel-x520--any-10gbase-r-port), host tool [`scripts/eth_frames.py`](scripts/eth_frames.py) | Unit tests in `tests/py` | Procedure ready; not run (no cable fitted) |
@@ -39,7 +39,7 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
 |---|---|---|
 | C1 | Pinout correctness | At least three sources per pin where available, conflicts recorded in [pinout.md](docs/pinout.md); all used pins exercised on hardware (R2) |
 | C2 | Clean scripted builds | One `make` per example, Vivado batch mode, timing met in all of them (WNS from +0.304 ns, eth_sfp at 25G, to +5.95 ns) |
-| C3 | Hardware evidence | 15 logs in [`docs/evidence/`](docs/evidence/), each with the command that produced it |
+| C3 | Hardware evidence | 17 logs in [`docs/evidence/`](docs/evidence/), each with the command that produced it |
 | C4 | Attribution and licence hygiene | ATTRIBUTION.md, sources.md, SPDX check in CI, no third-party code copied |
 | C5 | Documentation quality | README index, hardware reference, pinout, flashing, troubleshooting, per-example READMEs; links checked in CI |
 | C6 | Newcomer ease of use | [Usage](README.md#usage): scan, device-info and blinky in a few commands, then flash, own design and PCIe; `make lint sim` without hardware |
