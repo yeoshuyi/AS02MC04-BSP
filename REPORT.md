@@ -14,7 +14,7 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
 | R3 | SFP28 25G example | [`examples/eth_sfp`](examples/eth_sfp) at 25GBASE-R: own MAC and PCS, both cages, zero frame loss in PMA loopback | [m5m6_eth25g.log](docs/evidence/m5m6_eth25g.log) | Done |
 | R4 | SFP 10G example | The same design at 10GBASE-R | [m5m6_eth10g.log](docs/evidence/m5m6_eth10g.log) | Done |
 | R5 | DRAM example / finding | The board has no DRAM ([hardware.md](docs/hardware.md#memory)). [`examples/board_mgmt`](examples/board_mgmt) and [`examples/jtag_axi_bridge`](examples/jtag_axi_bridge) map on-chip UltraRAM/BRAM over AXI4 | [m8_mem.log](docs/evidence/m8_mem.log), [m4b_jtag_axi.log](docs/evidence/m4b_jtag_axi.log) | Done |
-| R6 | PCIe DMA example | [`examples/pcie_dma`](examples/pcie_dma): XDMA Gen3 x8, DMA to UltraRAM, registers and SYSMON on BAR 1, host script [`scripts/pcie_dma_test.py`](scripts/pcie_dma_test.py) | [m7_pcie_dma_build.log](docs/evidence/m7_pcie_dma_build.log) | Builds and simulates; host test pending |
+| R6 | PCIe DMA example | [`examples/pcie_dma`](examples/pcie_dma): XDMA Gen3 x8, DMA to UltraRAM, registers and SYSMON on BAR 0, host script [`scripts/pcie_dma_test.py`](scripts/pcie_dma_test.py) | [m7_pcie_dma_build.log](docs/evidence/m7_pcie_dma_build.log) | Builds and simulates; host test pending |
 | R7 | Further examples | [`blinky`](examples/blinky) (LEDs, clocks), [`ibert_sfp`](examples/ibert_sfp), [`board_mgmt`](examples/board_mgmt) (SYSMON, I2C EEPROMs), flash programming flow | [m2_clocks.log](docs/evidence/m2_clocks.log), [m8_sysmon.log](docs/evidence/m8_sysmon.log), [m3_flash.log](docs/evidence/m3_flash.log) | Done |
 | R8 | Tcl scripts | Non-project build (`scripts/tcl/as02mc04_build.tcl`), program (`scripts/program.tcl`), flash (`scripts/flash.tcl`), hardware scan (`scripts/hw_scan.tcl`), AXI access (`scripts/tcl/as02mc04_axi.tcl`) | [m1_hw_scan.log](docs/evidence/m1_hw_scan.log), [m2_blinky_build.log](docs/evidence/m2_blinky_build.log) | Done |
 | R9 | Behaviour, bugs, troubleshooting | [docs/troubleshooting.md](docs/troubleshooting.md): PCIe lanes and x4 links, PERST#, speed grade, flash fallback, openFPGALoader IDCODE, POST, GT rates, Vivado pitfalls, thermal | `make lint-links` | Done |
@@ -25,7 +25,7 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
 | R14 | Attribution and licences | [ATTRIBUTION.md](ATTRIBUTION.md), [docs/sources.md](docs/sources.md), SPDX header on every source file; third-party projects used for facts only | `make lint-spdx` | Done |
 | R15 | Range of sources | Blogs (controlpaths), OSS projects (Taxi, Corundum ports, as02mc04_hack, LiteX), Chinese forum (cnblogs), gists; see [docs/sources.md](docs/sources.md) | | Done |
 | R16 | Hardware validation, non-destructive | Every hardware result above came from JTAG volatile configuration. The only flash write followed a verified triple backup of the factory image | [m3_flash.log](docs/evidence/m3_flash.log) | Done |
-| R17 | Own SystemVerilog with AXI | All RTL in `lib/rtl` and `examples/*/rtl` is our own SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream ports, each library module with a cocotb test | `make lint-sv`, `make sim` (45 tests in CI) | Done |
+| R17 | Own SystemVerilog with AXI | All RTL in `lib/rtl` and `examples/*/rtl` is our own SystemVerilog with AXI4 / AXI4-Lite / AXI4-Stream ports, each library module with a cocotb test | `make lint-sv`, `make sim` (49 tests in CI) | Done |
 | R18 | POST-safe flash image | Factory image backed up; blinky (no PCIe core, compressed, 72.9 MHz) written to flash and boots; [docs/flashing.md](docs/flashing.md) | [m3_flash.log](docs/evidence/m3_flash.log) | Done; cold-boot POST in the owner's PC still to be confirmed |
 | R19 | Public repository | [github.com/yeoshuyi/AS02MC04-BSP](https://github.com/yeoshuyi/AS02MC04-BSP) | | Done |
 | R20 | 10G interop with the partner NIC | Procedure for an Intel X520 in [examples/eth_sfp](examples/eth_sfp/README.md#talking-to-a-real-nic-intel-x520--any-10gbase-r-port), host tool [`scripts/eth_frames.py`](scripts/eth_frames.py) | Unit tests in `tests/py` | Procedure ready; not run (no cable fitted) |
@@ -39,7 +39,7 @@ were run over JTAG on one AS02MC04 on a powered riser, with Vivado 2025.1.
 |---|---|---|
 | C1 | Pinout correctness | At least three sources per pin where available, conflicts recorded in [pinout.md](docs/pinout.md); all used pins exercised on hardware (R2) |
 | C2 | Clean scripted builds | One `make` per example, Vivado batch mode, timing met in all of them (WNS from +0.304 ns, eth_sfp at 25G, to +5.95 ns) |
-| C3 | Hardware evidence | 15 logs in [`docs/evidence/`](docs/evidence/), each with the command that produced it |
+| C3 | Hardware evidence | 17 logs in [`docs/evidence/`](docs/evidence/), each with the command that produced it |
 | C4 | Attribution and licence hygiene | ATTRIBUTION.md, sources.md, SPDX check in CI, no third-party code copied |
 | C5 | Documentation quality | README index, hardware reference, pinout, flashing, troubleshooting, per-example READMEs; links checked in CI |
 | C6 | Newcomer ease of use | [Usage](README.md#usage): scan, device-info and blinky in a few commands, then flash, own design and PCIe; `make lint sim` without hardware |

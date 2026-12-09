@@ -9,6 +9,7 @@
 [![Vivado 2025.1](https://img.shields.io/badge/Vivado-2025.1-ED1C24.svg?style=flat-square)](docs/dependencies.md)
 [![Part XCKU3P](https://img.shields.io/badge/part-XCKU3P--FFVB676-blue.svg?style=flat-square)](docs/pinout.md)
 [![SystemVerilog](https://img.shields.io/badge/language-SystemVerilog-8A2BE2.svg?style=flat-square)](lib/rtl)
+[![ci](https://img.shields.io/github/actions/workflow/status/yeoshuyi/AS02MC04-BSP/ci.yml?branch=main&label=ci&style=flat-square)](https://github.com/yeoshuyi/AS02MC04-BSP/actions/workflows/ci.yml)
 [![commitlint](https://img.shields.io/github/actions/workflow/status/yeoshuyi/AS02MC04-BSP/commitlint.yml?branch=main&label=commitlint&style=flat-square)](https://github.com/yeoshuyi/AS02MC04-BSP/actions/workflows/commitlint.yml)
 
 [Usage](#usage) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Attribution](ATTRIBUTION.md) · [Contributing](#contributing)
@@ -101,7 +102,7 @@ make test-sw                 # host driver and GUI against a mock card
 | PCIe card GUI (`sw/as02gui`: identity, SYSMON, LEDs, DMA test) | 🚧 |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
-Track progress in the [milestones](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Amilestone).
+Track progress in the [roadmap issues](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Aroadmap).
 
 ## Hardware
 
@@ -143,8 +144,10 @@ board/
   board_files/            Vivado board files (set_param board.repoPaths)
 examples/                 example designs (one directory each)
 lib/rtl/                  reusable SystemVerilog modules
+lib/tb/                   cocotb testbenches for lib/rtl
 sw/as02dma/               kernel-bypass (VFIO) driver and tool for the PCIe example
 sw/as02gui/               desktop GUI for the PCIe example
+sw/tests/                 tests of the Python binding, tool and GUI against the mock card
 scripts/                  Vivado Tcl build, program and flash flows, helpers
 tests/                    non-destructive hardware tests and Python tests
 docs/                     guides, sources and hardware evidence

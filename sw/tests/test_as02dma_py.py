@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import os
+import subprocess
 import sys
 from pathlib import Path
 
@@ -48,3 +49,23 @@ def test_errors_raise(card: Card) -> None:
 def test_vfio_without_card_reports_cleanly() -> None:
     with pytest.raises(As02Error):
         Card.open("0000:ff:1f.7")
+
+
+def test_closed_card_raises_instead_of_crashing() -> None:
+    """A closed handle used to reach the C library as NULL and crash the interpreter."""
+    code = ("import sys; sys.path.insert(0, sys.argv[1]); from as02dma import As02Error, Card\n"
+            "card = Card.open(mock=True); card.close(); card.close()\n"
+            "for call in (lambda: card.read32(0), lambda: card.dma_read(0, 4), lambda: card.name):\n"
+            "    try:\n        call()\n    except As02Error:\n        continue\n    sys.exit(3)\n")
+    binding = Path(__file__).resolve().parents[1] / "as02dma" / "python"
+    result = subprocess.run([sys.executable, "-c", code, str(binding)], capture_output=True, check=False)
+    assert result.returncode == 0, result
+
+
+@pytest.mark.parametrize("addr", [-4, 1 << 32, (1 << 32) + Card.REG_SCRATCH])
+def test_register_address_outside_32_bits_raises(card: Card, addr: int) -> None:
+    """ctypes truncates to 32 bits, so these used to reach registers at small addresses."""
+    with pytest.raises(As02Error):
+        card.read32(addr)
+    with pytest.raises(As02Error):
+        card.write32(addr, 0)

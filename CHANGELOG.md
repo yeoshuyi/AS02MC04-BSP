@@ -34,8 +34,22 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
 - `sw/as02dma`: a DMA timeout now waits for the engine to stop before returning, and refuses further DMA
   if it will not; the BAR bounds check no longer wraps for addresses near 4 GiB.
 - Vivado scratch and router debug files stay in each example's `build/` directory instead of the source tree.
+- `bsp_axil_i2c_reader`: a bus number the instance does not have ends with no-acknowledge instead of
+  reading another bus.
+- `pcie_dma`: the SYSMON ADC clock is divided down to 5 MHz from the 250 MHz XDMA clock (it ran at 7.8 MHz,
+  above the 5.2 MHz limit). The AXI4-Lite registers are documented on BAR 0, where the XDMA core puts them.
+- `sw/as02dma`: a transfer is complete only once the engine reports descriptor-stopped, not when it first
+  reads idle; a VFIO permission error is reported as such. The tool refuses register arguments wider than
+  32 bits and files larger than card memory instead of truncating them.
+- Python binding: raises on use after `close()` and on register addresses outside 32 bits, and imports on
+  Python 3.10. The GUI opens even if a register read fails and keeps each error visible.
+- Builds: a bitstream that failed timing is deleted, and `make flash-image` fails when Vivado does.
+- `flash.tcl` checks its arguments before opening the board; failed JTAG-to-AXI transactions are no
+  longer hidden by `-quiet`.
+- `analyze_flash.py` handles empty and truncated dumps.
 
 ### Changed
+- `make test-sw` also runs the driver tests under AddressSanitizer and UBSan.
 - `sw/as02dma` uses a 2 MiB hugepage for its DMA buffer when one is available; `as02dma bench` also reports
   64-byte transfer latency.
 

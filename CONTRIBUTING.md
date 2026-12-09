@@ -22,6 +22,8 @@ Open an issue with the **bug** template and include:
    ```bash
    make lint     # Tcl syntax, generated board files, Markdown links, SPDX headers, Verilator -Wall
    make sim      # cocotb testbenches (setup: docs/dependencies.md)
+   make test-sw  # host driver, tool and GUI against the mock card
+   ruff check scripts tests lib/tb examples sw
    ```
 
 4. If the change touches hardware behaviour, run the matching `make -C tests <name>` on a board and paste

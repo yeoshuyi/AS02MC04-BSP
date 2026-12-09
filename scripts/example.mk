@@ -21,6 +21,9 @@ DEPS := $(shell find rtl ip -type f 2>/dev/null) $(wildcard *.xdc) build.tcl \
 
 MCS := build/$(TOP).mcs
 
+# A bitstream that failed timing is written before the check; never leave it to look up to date.
+.DELETE_ON_ERROR:
+
 .PHONY: all program sim clean flash-image flash
 
 all: $(BIT)
@@ -29,7 +32,7 @@ all: $(BIT)
 flash-image: $(MCS)
 
 $(MCS): $(BIT)
-	@$(VIVADO) -source $(ROOT)/scripts/make_flash_image.tcl -tclargs $(abspath $(BIT)) $(abspath $(MCS)) 2>&1 | grep -E '^(BSP|ERROR)'
+	@$(VIVADO) -source $(ROOT)/scripts/make_flash_image.tcl -tclargs $(abspath $(BIT)) $(abspath $(MCS)) 2>&1 | grep -E '^(BSP|ERROR)'; exit $${PIPESTATUS[0]}
 
 flash: $(MCS)
 	@test -n "$(FLASH_BACKUP)" || { echo "set FLASH_BACKUP=<full 32 MiB flash backup .bin>; see docs/flashing.md"; exit 2; }
@@ -45,7 +48,7 @@ program: $(BIT)
 	@$(VIVADO) -source $(ROOT)/scripts/program.tcl -tclargs $(abspath $(BIT)) 2>&1 | grep -E '^(BSP|PASS|FAIL)'; exit $${PIPESTATUS[0]}
 
 sim:
-	@$(PYTHON) -m pytest -q tb
+	@$(if $(wildcard tb),$(PYTHON) -m pytest -q tb,echo "$(TOP): no testbenches in tb/")
 
 clean:
 	@python3 -c "import shutil; shutil.rmtree('build', ignore_errors=True); shutil.rmtree('.Xil', ignore_errors=True)"

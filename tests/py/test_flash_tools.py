@@ -36,3 +36,18 @@ def test_parse_packets_finds_idcode_wbstar_and_iprog() -> None:
     body = type1_write(0x10, 0x00400000) + type1_write(0x0C, 0x04A63093) + type1_write(0x04, 0x0F)
     notes = analyze_flash.parse_packets(b"\xff" * 4 + analyze_flash.SYNC + body, 8)
     assert notes == ["WBSTAR=0x00400000", "IDCODE=0x04A63093", "CMD IPROG"]
+
+
+def test_parse_packets_stops_at_a_truncated_dump() -> None:
+    """A register write cut off before its value (a partial readback) used to raise struct.error."""
+    data = analyze_flash.SYNC + type1_write(0x0C, 0x04A63093)[:6]
+    assert analyze_flash.parse_packets(data, 4) == []
+
+
+def test_analyze_empty_dump(tmp_path: Path, monkeypatch, capsys) -> None:
+    """An empty file used to divide by zero."""
+    dump = tmp_path / "empty.bin"
+    dump.write_bytes(b"")
+    monkeypatch.setattr(sys, "argv", ["analyze_flash.py", str(dump)])
+    assert analyze_flash.main() == 0
+    assert "no bitstream found" in capsys.readouterr().out

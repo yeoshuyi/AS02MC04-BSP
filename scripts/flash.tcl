@@ -58,14 +58,29 @@ proc bsp::flash::status {dev} {
     }
 }
 
-set mode [lindex $argv 0]
-set file [lindex $argv 1]
-set dev  [bsp::open_board]
+set mode   [lindex $argv 0]
+set file   [lindex $argv 1]
+set backup [lindex $argv 2]
 
+# Check the arguments and files before touching the board: every mode but boot reconfigures the FPGA.
 switch -- $mode {
     backup {
         if {$file eq ""} { bsp::die "usage: backup <out.bin>" }
         if {[file exists $file]} { bsp::die "'$file' exists; refusing to overwrite a backup" }
+    }
+    program - restore {
+        if {$file eq "" || $backup eq ""} { bsp::die "usage: $mode <image.mcs|bin> <backup.bin>" }
+        if {![file exists $file]} { bsp::die "image '$file' not found" }
+        bsp::flash::check_backup $backup
+    }
+    boot {}
+    default { bsp::die "usage: flash.tcl backup|program|restore|boot ..." }
+}
+
+set dev [bsp::open_board]
+
+switch -- $mode {
+    backup {
         set cfg [bsp::flash::open_cfgmem $dev]
         set t0 [clock seconds]
         readback_hw_cfgmem -hw_cfgmem $cfg -all -format bin -file $file
@@ -74,10 +89,6 @@ switch -- $mode {
         puts "PASS: backup"
     }
     program - restore {
-        set backup [lindex $argv 2]
-        if {$file eq "" || $backup eq ""} { bsp::die "usage: $mode <image.mcs|bin> <backup.bin>" }
-        if {![file exists $file]} { bsp::die "image '$file' not found" }
-        bsp::flash::check_backup $backup
         set cfg [bsp::flash::open_cfgmem $dev]
         set_property PROGRAM.FILES [list [file normalize $file]] $cfg
         set_property PROGRAM.ADDRESS_RANGE [expr {$mode eq "restore" ? "entire_device" : "use_file"}] $cfg
@@ -101,8 +112,9 @@ switch -- $mode {
             reset_hw_axi $axi
             foreach {name addr} {ID 0x00000000 FREQ_SFP 0x0000001C} {
                 set t [create_hw_axi_txn -force boot_rd $axi -address $addr -type read]
-                run_hw_axi -quiet $t
-                puts [format "INFO: %-14s 0x%s" "AXI $name" [get_property DATA $t]]
+                # Informational only, but never print the DATA of a transaction that failed.
+                set value [expr {[catch {run_hw_axi $t}] ? "unreadable" : "0x[get_property DATA $t]"}]
+                puts [format "INFO: %-14s %s" "AXI $name" $value]
             }
         }
         if {[get_property {REGISTER.CONFIG_STATUS.BIT[14]_DONE_PIN} $dev] ne "1"} {
@@ -110,9 +122,6 @@ switch -- $mode {
             exit 1
         }
         puts "PASS: boot"
-    }
-    default {
-        bsp::die "usage: flash.tcl backup|program|restore|boot ..."
     }
 }
 bsp::close_board

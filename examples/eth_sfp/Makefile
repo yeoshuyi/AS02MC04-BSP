@@ -16,6 +16,9 @@ RATES := 10g 25g
 DEPS  := $(wildcard rtl/*.sv ip/*.tcl *.xdc) build.tcl $(wildcard $(ROOT)/lib/rtl/*.sv) \
          $(ROOT)/scripts/tcl/as02mc04_build.tcl $(wildcard $(ROOT)/board/xdc/*.xdc)
 
+# A bitstream that failed timing is written before the check; never leave it to look up to date.
+.DELETE_ON_ERROR:
+
 .PHONY: all sim clean
 all: $(foreach r,$(RATES),build/$(r)/$(TOP).bit)
 

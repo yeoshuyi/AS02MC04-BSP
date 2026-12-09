@@ -1,7 +1,7 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 AS02MC04-BSP contributors
 //
-// AXI4-Lite register block for the PCIe DMA example (BAR 1, offset 0x0000).
+// AXI4-Lite register block for the PCIe DMA example (BAR 0, offset 0x0000).
 //   0x00 ID          RO  0x41533032 ("AS02")
 //   0x04 VERSION     RO  VERSION parameter
 //   0x08 EXAMPLE     RO  0x50444D41 ("PDMA")

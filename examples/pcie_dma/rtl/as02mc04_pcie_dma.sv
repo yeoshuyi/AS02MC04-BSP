@@ -4,7 +4,7 @@
 // PCIe Gen3 x8 DMA endpoint for the AS02MC04 (AMD XDMA, vendor/device 10EE:9038).
 // * DMA (H2C/C2H channel 0) -> AXI4, 256-bit at 250 MHz -> 512 KiB of UltraRAM (bsp_axi4_ram).
 //   The host reads and writes card addresses 0x0..0x7FFFF; higher addresses wrap.
-// * BAR 1 (AXI4-Lite) -> bsp_axil_demux, 4 KiB windows:
+// * BAR 0 (AXI4-Lite) -> bsp_axil_demux, 4 KiB windows:
 //     0x0000  pcie_dma_regs  ID, scratch, LEDs, link status, cycle counter
 //     0x1000  bsp_axil_drp   SYSMONE4 (temperature, supplies)
 // * led[0] shows link up, led_hb blinks from the 100 MHz system clock whether or not a host is present.
@@ -99,7 +99,7 @@ module as02mc04_pcie_dma (
         .s_axi_rvalid(rvalid), .s_axi_rready(rready)
     );
 
-    // ------------------------------------------------------------------ BAR 1 peripherals
+    // ------------------------------------------------------------------ BAR 0 peripherals
     localparam int unsigned SLAVES = 2;
 
     wire [SLAVES*12-1:0] p_awaddr, p_araddr;
@@ -153,9 +153,10 @@ module as02mc04_pcie_dma (
     );
 
     // Continuous sequence of calibration, temperature, VCCINT, VCCAUX and VCCBRAM (UG580).
+    // INIT_42 divides the 250 MHz DCLK by 50: the ADC clock must stay at or below 5.2 MHz.
     SYSMONE4 #(
         .INIT_41(16'h2000),
-        .INIT_42(16'h2000),
+        .INIT_42(16'h3200),
         .INIT_46(16'h0000),
         .INIT_48(16'h4701),
         .SYSMON_VUSER0_BANK(0), .SYSMON_VUSER0_MONITOR("NONE"),

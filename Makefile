@@ -33,7 +33,7 @@ help:
 	@echo "make new-project NAME=<name> DIR=<dir> [FLOW=rtl|bd]   Vivado GUI project for the board"
 	@echo "make lint          Tcl syntax, generated files, Markdown links, SPDX headers, Verilator lint"
 	@echo "make sim           cocotb testbenches (needs .venv, see docs/dependencies.md)"
-	@echo "make test-sw       build the host software (sw/) and run its tests against the mock card"
+	@echo "make test-sw       build the host software (sw/), test it against the mock card (also under ASan/UBSan)"
 	@echo "Variables: JTAG_SERIAL=$(or $(JTAG_SERIAL),<auto>) JTAG_FREQ=$(JTAG_FREQ) VIVADO_SETTINGS=$(VIVADO_SETTINGS)"
 
 hw-scan:
@@ -81,4 +81,5 @@ sim:
 
 test-sw:
 	@$(MAKE) -s -C sw/as02dma test
+	@$(MAKE) -s -C sw/as02dma test-san
 	@$(if $(DISPLAY),,$(if $(shell command -v xvfb-run),xvfb-run -a)) $(PYTHON) -m pytest -q sw/tests

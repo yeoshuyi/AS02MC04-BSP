@@ -6,6 +6,7 @@
 #define _POSIX_C_SOURCE 200809L
 
 #include <errno.h>
+#include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
@@ -39,6 +40,12 @@ static int parse_u64(const char *s, unsigned long long *v)
     errno = 0;
     *v = strtoull(s, &end, 0);
     return (errno || *end || end == s) ? -EINVAL : 0;
+}
+
+// Register addresses and values are 32 bits wide; anything wider is refused rather than truncated.
+static int parse_u32(const char *s, unsigned long long *v)
+{
+    return (parse_u64(s, v) || *v > UINT32_MAX) ? -EINVAL : 0;
 }
 
 static double seconds(void)
@@ -80,10 +87,12 @@ static int cmd_h2c(as02_dev *dev, unsigned long long addr, const char *path)
     if (!f) {
         return fail(path, -errno);
     }
-    unsigned char *buf = malloc(AS02_MEMORY_BYTES);
-    size_t len = buf ? fread(buf, 1, AS02_MEMORY_BYTES, f) : 0;
+    // One byte more than the card holds, so a file that does not fit is refused, not truncated.
+    unsigned char *buf = malloc(AS02_MEMORY_BYTES + 1);
+    size_t len = buf ? fread(buf, 1, AS02_MEMORY_BYTES + 1, f) : 0;
+    long rc = !buf ? -ENOMEM : ferror(f) ? -EIO : len > AS02_MEMORY_BYTES ? -EFBIG
+            : as02_dma_write(dev, addr, buf, len);
     fclose(f);
-    long rc = buf ? as02_dma_write(dev, addr, buf, len) : -ENOMEM;
     free(buf);
     if (rc < 0) {
         return fail("h2c", (int)rc);
@@ -248,11 +257,11 @@ int main(int argc, char **argv)
     int status = 2;
     if (!strcmp(cmd, "info") && nargs == 0) {
         status = cmd_info(dev);
-    } else if (!strcmp(cmd, "read") && nargs == 1 && !parse_u64(arg[0], &a)) {
+    } else if (!strcmp(cmd, "read") && nargs == 1 && !parse_u32(arg[0], &a)) {
         uint32_t v;
         rc = as02_read32(dev, (uint32_t)a, &v);
         status = rc ? fail("read", rc) : (printf("0x%08x\n", v), 0);
-    } else if (!strcmp(cmd, "write") && nargs == 2 && !parse_u64(arg[0], &a) && !parse_u64(arg[1], &b)) {
+    } else if (!strcmp(cmd, "write") && nargs == 2 && !parse_u32(arg[0], &a) && !parse_u32(arg[1], &b)) {
         rc = as02_write32(dev, (uint32_t)a, (uint32_t)b);
         status = rc ? fail("write", rc) : 0;
     } else if (!strcmp(cmd, "led") && nargs == 1 && !parse_u64(arg[0], &a) && a < 16) {

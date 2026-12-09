@@ -13,6 +13,9 @@ VIVADO = source $(VIVADO_SETTINGS) >/dev/null && vivado -mode batch -nojournal -
 RATES := 10.3125 25.0
 DEPS  := $(wildcard rtl/*.sv ip/*.tcl *.xdc) build.tcl $(ROOT)/scripts/tcl/as02mc04_build.tcl $(wildcard $(ROOT)/board/xdc/*.xdc)
 
+# A bitstream that failed timing is written before the check; never leave it to look up to date.
+.DELETE_ON_ERROR:
+
 .PHONY: all clean
 all: $(foreach r,$(RATES),build/$(r)/$(TOP).bit)
 

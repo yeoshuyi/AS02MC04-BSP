@@ -33,7 +33,7 @@ make sim                  # cocotb tests of the register block
 | 0x14 | UPTIME_LO | RO | system clock cycles since configuration; reading latches UPTIME_HI |
 | 0x18 | UPTIME_HI | RO | |
 | 0x1C | FREQ_SFP | RO | SFP reference clock in Hz (1 s gate) |
-| 0x20 | FREQ_PCIE | RO | PCIe reference clock in Hz, 0 when no REFCLK |
+| 0x20 | FREQ_PCIE | RO | PCIe reference clock in Hz. Without a host REFCLK the open input picks up noise and reads a few MHz, not 0 ([evidence](../../docs/evidence/m2_clocks.log)) |
 | 0x24 | FREQ_UPD | RO | completed gate windows |
 | 0x28 | GPIO_IN | RO | `[0]` btn_reset, `[1]` pcie_perst_n, `[3:2]` sfp_mod_abs, `[5:4]` sfp_los, `[7:6]` sfp_tx_fault |
 

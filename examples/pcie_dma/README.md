@@ -2,13 +2,13 @@
 # pcie_dma: PCIe Gen3 x8 DMA to on-chip memory
 
 A PCIe endpoint built on AMD's DMA/Bridge Subsystem for PCI Express (XDMA). The host moves data into and
-out of 512 KiB of UltraRAM through the DMA engine, and reaches a register block and SYSMON through BAR 1.
+out of 512 KiB of UltraRAM through the DMA engine, and reaches a register block and SYSMON through BAR 0.
 The card enumerates as `10ee:9038`, so AMD's open-source [dma_ip_drivers] XDMA driver binds to it
 without changes.
 
 ```
  PCIe Gen3 x8 ─▶ xdma_0 ─AXI4 256-bit @ 250 MHz─▶ bsp_axi4_ram (512 KiB UltraRAM)   DMA: card addresses 0x0..0x7FFFF
-                        └AXI4-Lite (BAR 1)────▶ bsp_axil_demux ─▶ pcie_dma_regs  0x0000
+                        └AXI4-Lite (BAR 0)────▶ bsp_axil_demux ─▶ pcie_dma_regs  0x0000
                                                              └▶ bsp_axil_drp ─▶ SYSMONE4  0x1000
 ```
 
@@ -16,7 +16,7 @@ without changes.
 |---|---|
 | [`ip/xdma_0.tcl`](ip/xdma_0.tcl) | XDMA configuration, including the lane order of this board |
 | [`bsp_axi4_ram`](../../lib/rtl/bsp_axi4_ram.sv) | AXI4 slave, 256-bit, UltraRAM |
-| [`bsp_axil_demux`](../../lib/rtl/bsp_axil_demux.sv), [`bsp_axil_drp`](../../lib/rtl/bsp_axil_drp.sv) | BAR 1 address decoding and SYSMON access |
+| [`bsp_axil_demux`](../../lib/rtl/bsp_axil_demux.sv), [`bsp_axil_drp`](../../lib/rtl/bsp_axil_drp.sv) | BAR 0 address decoding and SYSMON access |
 | [`pcie_dma_regs`](rtl/pcie_dma_regs.sv) | ID, scratch, LEDs, link status, 250 MHz cycle counter (register map in the file header) |
 
 ## Build
@@ -63,7 +63,7 @@ instead: `as02dma test` runs the same checks from userspace.
 `scripts/pcie_dma_test.py` runs these checks:
 
 - The register identity and scratch register, and the link-up bit.
-- SYSMON temperature and VCCINT through BAR 1.
+- SYSMON temperature and VCCINT through BAR 0.
 - Write and read-back of the whole 512 KiB over DMA, with the throughput for each direction.
 - Unaligned and random-length DMA transfers.
 

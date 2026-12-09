@@ -41,7 +41,7 @@ The full pin list is in [pinout.md](pinout.md).
 
 | Clock | Pins | Frequency (measured) | Use |
 |---|---|---|---|
-| System, LVDS oscillator Y2 | E18/D18, HP bank 67 | 99.998 MHz ([m2_clocks.log](evidence/m2_clocks.log)) | General logic |
+| System, LVDS oscillator Y2 | E18/D18, HP bank 67 | 99.986 MHz, timed against the host over JTAG ([m2_clocks.log](evidence/m2_clocks.log)) | General logic |
 | SFP reference, oscillator Y1 | K7/K6, MGTREFCLK0_227 | 156.249 MHz | SFP transceivers: 10.3125 Gb/s integer, 25.78125 Gb/s fractional-N |
 | PCIe reference | T7/T6, MGTREFCLK1_225 | 100 MHz from the slot | PCIe only. Absent when the card is not in a PCIe slot (e.g. on a powered riser) |
 

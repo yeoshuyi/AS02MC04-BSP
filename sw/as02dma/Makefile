@@ -3,6 +3,7 @@
 #
 #   make          build/libas02dma.a, build/libas02dma.so and the build/as02dma tool
 #   make test     unit tests against the mock card (no hardware, no root)
+#   make test-san the same tests under AddressSanitizer and UBSan
 #   make install  PREFIX=/usr/local
 
 CC      ?= cc
@@ -15,7 +16,7 @@ BUILD   := build
 LIB_SRC := src/core.c src/mock.c src/vfio.c
 LIB_OBJ := $(LIB_SRC:src/%.c=$(BUILD)/%.o)
 
-.PHONY: all test install clean
+.PHONY: all test test-san install clean
 all: $(BUILD)/libas02dma.a $(BUILD)/libas02dma.so $(BUILD)/as02dma
 
 $(BUILD)/%.o: src/%.c include/as02dma.h src/internal.h | $(BUILD)
@@ -36,6 +37,11 @@ $(BUILD)/test_as02dma: tests/test_as02dma.c $(BUILD)/libas02dma.a
 test: all $(BUILD)/test_as02dma
 	$(BUILD)/test_as02dma
 	$(BUILD)/as02dma --mock test
+
+# The same tests built with AddressSanitizer and UBSan, in their own build directory.
+SAN_CFLAGS := -O1 -g -fno-omit-frame-pointer -fsanitize=address,undefined -fno-sanitize-recover=all
+test-san:
+	$(MAKE) BUILD=$(BUILD)/san CFLAGS="$(SAN_CFLAGS)" test
 
 install: all
 	install -D -m 0644 include/as02dma.h $(DESTDIR)$(PREFIX)/include/as02dma.h

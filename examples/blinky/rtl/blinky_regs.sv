@@ -15,6 +15,7 @@
 //   0x24 FREQ_UPD    RO  completed gate windows
 //   0x28 GPIO_IN     RO  board status inputs (see top)
 //   others           RO  0
+// Only address bits [7:2] are decoded, so the map repeats every 256 bytes.
 // Writes to read-only or unmapped addresses are accepted and ignored (OKAY response).
 
 `default_nettype none

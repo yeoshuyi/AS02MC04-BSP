@@ -113,6 +113,14 @@ static void test_timeout(as02_dev *dev)
     CHECK(as02_dma_read(dev, 0, buf, sizeof(buf)) == -EIO);
 }
 
+// The first status read after RUN can find the engine not yet busy; that is not a finished transfer.
+static void test_late_start(as02_dev *dev)
+{
+    as02_mock_fault(dev, MOCK_LATE_START);
+    round_trip(dev, 0x2000, 3 * AS02_PAGE_SIZE + 5, 11);
+    as02_mock_fault(dev, MOCK_OK);
+}
+
 static void run(const char *what, int (*open_fn)(as02_dev **))
 {
     as02_dev *dev = NULL;
@@ -124,6 +132,7 @@ static void run(const char *what, int (*open_fn)(as02_dev **))
     int before = failures;
     test_registers(dev);
     test_dma(dev);
+    test_late_start(dev);
     test_timeout(dev);
     printf("%s: %s\n", failures == before ? "ok  " : "FAIL", what);
     as02_close(dev);

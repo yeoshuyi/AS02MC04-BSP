@@ -4,7 +4,8 @@
 # * The board routes PCIe lane 0 to GTY X0Y7 (quad 225, top channel), lane 7 to X0Y0: select quad
 #   225 with lane order "Top". Choosing the quad needs mode_selection Advanced and en_gt_selection.
 # * Gen3 x8 gives a 256-bit AXI interface at 250 MHz.
-# * One H2C and one C2H DMA channel, plus an AXI4-Lite master on BAR 1 for user registers.
+# * One H2C and one C2H DMA channel, plus an AXI4-Lite master on BAR 0 for user registers. With that
+#   master enabled the XDMA's own registers move to BAR 1.
 # * Vendor/device ID 10EE:9038 is the XDMA default for Gen3 x8, recognised by AMD's dma_ip_drivers.
 create_ip -name xdma -vendor xilinx.com -library ip -module_name xdma_0 -dir $::bsp_ip_dir -force
 set ip [get_ips xdma_0]

@@ -14,10 +14,15 @@ system library path (`make install`).
 from __future__ import annotations
 
 import ctypes
+import errno
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING
+
+# Only for type checkers: importing typing.Self at run time needs Python 3.11, and 3.10 is supported.
+if TYPE_CHECKING:
+    from typing import Self
 
 
 class As02Error(OSError):
@@ -107,6 +112,19 @@ class Card:
     def __exit__(self, *exc: object) -> None:
         self.close()
 
+    def _handle(self) -> ctypes.c_void_p:
+        # A closed handle would reach the library as NULL and crash the interpreter.
+        if not self._dev:
+            raise As02Error(errno.EBADF, "card is closed")
+        return self._dev
+
+    @staticmethod
+    def _addr32(addr: int) -> int:
+        # ctypes would silently keep the low 32 bits and reach a different register.
+        if not 0 <= addr <= 0xFFFFFFFF:
+            raise As02Error(errno.EINVAL, f"register address {addr:#x} is outside 32 bits")
+        return addr
+
     def _check(self, rc: int) -> int:
         if rc < 0:
             raise As02Error(-rc, self._lib_ref.as02_strerror(rc).decode())
@@ -114,29 +132,29 @@ class Card:
 
     @property
     def name(self) -> str:
-        return self._lib_ref.as02_name(self._dev).decode()
+        return self._lib_ref.as02_name(self._handle()).decode()
 
     def read32(self, addr: int) -> int:
         value = ctypes.c_uint32()
-        self._check(self._lib_ref.as02_read32(self._dev, addr, ctypes.byref(value)))
+        self._check(self._lib_ref.as02_read32(self._handle(), self._addr32(addr), ctypes.byref(value)))
         return value.value
 
     def write32(self, addr: int, value: int) -> None:
-        self._check(self._lib_ref.as02_write32(self._dev, addr, value & 0xFFFFFFFF))
+        self._check(self._lib_ref.as02_write32(self._handle(), self._addr32(addr), value & 0xFFFFFFFF))
 
     def identity_ok(self) -> bool:
-        return self._lib_ref.as02_check_identity(self._dev) == 0
+        return self._lib_ref.as02_check_identity(self._handle()) == 0
 
     def sysmon(self) -> Sysmon:
         raw = _Sysmon()
-        self._check(self._lib_ref.as02_read_sysmon(self._dev, ctypes.byref(raw)))
+        self._check(self._lib_ref.as02_read_sysmon(self._handle(), ctypes.byref(raw)))
         return Sysmon(raw.temperature_c, raw.vccint_v, raw.vccaux_v, raw.vccbram_v)
 
     def dma_write(self, addr: int, data: bytes) -> None:
         buf = ctypes.create_string_buffer(data, len(data))
-        self._check(self._lib_ref.as02_dma_write(self._dev, addr, buf, len(data)))
+        self._check(self._lib_ref.as02_dma_write(self._handle(), addr, buf, len(data)))
 
     def dma_read(self, addr: int, length: int) -> bytes:
         buf = ctypes.create_string_buffer(length)
-        self._check(self._lib_ref.as02_dma_read(self._dev, addr, buf, length))
+        self._check(self._lib_ref.as02_dma_read(self._handle(), addr, buf, length))
         return buf.raw

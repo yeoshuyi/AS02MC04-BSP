@@ -103,6 +103,18 @@ async def absent_device_reports_nack(dut):
     assert status == 0b010 and data == tb.eeprom_data[0x40:0x44], "a NACK must leave the bus usable"
 
 
+@cocotb.test(timeout_time=5, timeout_unit="ms")
+async def missing_bus_reports_nack(dut):
+    """A bus number the instance does not have must not fall through to another bus."""
+    tb = Tb(dut)
+    await tb.reset()
+    for bus in (2, 3, 15):
+        _, status = await tb.read_device(bus, EEPROM_ADDR, 0, 4, addr_bytes=1)
+        assert status == 0b110, f"bus {bus}: STATUS={status:#x}"
+    data, status = await tb.read_device(1, EEPROM_ADDR, 0x10, 4, addr_bytes=1)
+    assert status == 0b010 and data == tb.sfp_data[0x10:0x14]
+
+
 @cocotb.test(timeout_time=10, timeout_unit="ms")
 async def clock_stretching(dut):
     """The target holds SCL low after random falling edges; the transfer must still be exact."""
