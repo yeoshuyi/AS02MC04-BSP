@@ -14,7 +14,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "as02gui"))
 tk = pytest.importorskip("tkinter")
 
 import as02gui
-from as02dma import Card
+from as02dma import As02Error, Card
 
 
 @pytest.fixture
@@ -56,3 +56,28 @@ def test_dma_button_reports_throughput(app: as02gui.App) -> None:
 def test_cli_reports_missing_card(capsys) -> None:
     assert as02gui.main(["--device", "0000:ff:1f.7"]) == 1
     assert "vfio-pci" in capsys.readouterr().err
+
+
+def test_errors_stay_visible_while_sensors_refresh(monkeypatch: pytest.MonkeyPatch) -> None:
+    """An unreadable LED register must not abort start-up, and its message must survive the refresh."""
+    if not os.environ.get("DISPLAY"):
+        pytest.skip("no display; run under xvfb-run")
+    root = tk.Tk()
+    card = Card.open(mock=True)
+    read32 = card.read32
+
+    def failing_led_read(addr: int) -> int:
+        if addr == Card.REG_LED:
+            raise As02Error(5, "bus error")
+        return read32(addr)
+
+    monkeypatch.setattr(card, "read32", failing_led_read)
+    try:
+        window = as02gui.App(root, card)
+        window.refresh_sensors()
+        root.update()
+        assert "LEDs: " in window.status.get()
+        assert window.fields["Temperature"].get() == "40.0 °C"
+    finally:
+        root.destroy()
+        card.close()

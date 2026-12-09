@@ -78,6 +78,7 @@ class App(ttk.Frame):
         ttk.Label(dma, textvariable=self.dma_result).grid(row=1, column=0, columnspan=2, sticky="w", pady=(6, 0))
 
         self.status = tk.StringVar()
+        self.problems: dict[str, str] = {}   # one message per source, so a refresh cannot hide another
         ttk.Label(self, textvariable=self.status, foreground="#a00").grid(row=2, column=0, columnspan=2, sticky="w",
                                                                          pady=(8, 0))
         self.refresh_identity()
@@ -89,6 +90,14 @@ class App(ttk.Frame):
         self.fields[key] = tk.StringVar(value="–")
         ttk.Label(parent, textvariable=self.fields[key], width=24).grid(row=row, column=1, sticky="w")
 
+    def report(self, source: str, message: str = "") -> None:
+        """Set (or with no message, clear) the status line entry of one source."""
+        if message:
+            self.problems[source] = message
+        else:
+            self.problems.pop(source, None)
+        self.status.set("; ".join(self.problems.values()))
+
     def refresh_identity(self) -> None:
         c = self.card
         try:
@@ -96,8 +105,9 @@ class App(ttk.Frame):
             self.fields["Device"].set(c.name)
             self.fields["Identity"].set("AS02 / pcie_dma" if c.identity_ok() else "unexpected design")
             self.fields["Version"].set(f"{version >> 16}.{version & 0xFFFF}")
+            self.report("Card")
         except As02Error as e:
-            self.status.set(f"Card: {e}")
+            self.report("Card", f"Card: {e}")
 
     def refresh_sensors(self) -> None:
         try:
@@ -108,13 +118,17 @@ class App(ttk.Frame):
             self.fields["VCCINT"].set(f"{s.vccint_v:.3f} V")
             self.fields["VCCAUX"].set(f"{s.vccaux_v:.3f} V")
             self.fields["VCCBRAM"].set(f"{s.vccbram_v:.3f} V")
-            self.status.set(f"Temperature above {TEMP_LIMIT_C:.0f} °C" if s.temperature_c > TEMP_LIMIT_C else "")
+            self.report("SYSMON", f"Temperature above {TEMP_LIMIT_C:.0f} °C" if s.temperature_c > TEMP_LIMIT_C else "")
         except As02Error as e:
-            self.status.set(f"SYSMON: {e}")
+            self.report("SYSMON", f"SYSMON: {e}")
         self.after(REFRESH_MS, self.refresh_sensors)
 
     def read_leds(self) -> None:
-        value = self.card.read32(Card.REG_LED)
+        try:
+            value = self.card.read32(Card.REG_LED)
+        except As02Error as e:
+            self.report("LEDs", f"LEDs: {e}")
+            return
         for i, var in enumerate(self.led_vars):
             var.set(bool(value >> i & 1))
 
@@ -122,8 +136,9 @@ class App(ttk.Frame):
         value = sum(int(var.get()) << i for i, var in enumerate(self.led_vars))
         try:
             self.card.write32(Card.REG_LED, value)
+            self.report("LEDs")
         except As02Error as e:
-            self.status.set(f"LEDs: {e}")
+            self.report("LEDs", f"LEDs: {e}")
 
     def run_dma(self) -> None:
         length = int(self.size.get().split()[0]) * 1024
