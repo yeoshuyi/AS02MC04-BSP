@@ -163,12 +163,18 @@ static int open_group(struct vfio *v, const char *bdf)
     snprintf(path, sizeof(path), "/dev/vfio/%.16s", group);
     v->group = open(path, O_RDWR);
     if (v->group < 0) {
+        // Report why the normal node failed (EACCES: no permission on it) unless it does not exist
+        // and a no-IOMMU node might.
+        const int err = errno;
+        if (err != ENOENT) {
+            return -err;
+        }
         snprintf(path, sizeof(path), "/dev/vfio/noiommu-%.16s", group);
         v->group = open(path, O_RDWR);
+        if (v->group < 0) {
+            return -errno;
+        }
         v->noiommu = 1;
-    }
-    if (v->group < 0) {
-        return -errno;
     }
     struct vfio_group_status status = {.argsz = sizeof(status)};
     if (ioctl(v->group, VFIO_GROUP_GET_STATUS, &status) || !(status.flags & VFIO_GROUP_FLAGS_VIABLE)) {
