@@ -58,14 +58,29 @@ proc bsp::flash::status {dev} {
     }
 }
 
-set mode [lindex $argv 0]
-set file [lindex $argv 1]
-set dev  [bsp::open_board]
+set mode   [lindex $argv 0]
+set file   [lindex $argv 1]
+set backup [lindex $argv 2]
 
+# Check the arguments and files before touching the board: every mode but boot reconfigures the FPGA.
 switch -- $mode {
     backup {
         if {$file eq ""} { bsp::die "usage: backup <out.bin>" }
         if {[file exists $file]} { bsp::die "'$file' exists; refusing to overwrite a backup" }
+    }
+    program - restore {
+        if {$file eq "" || $backup eq ""} { bsp::die "usage: $mode <image.mcs|bin> <backup.bin>" }
+        if {![file exists $file]} { bsp::die "image '$file' not found" }
+        bsp::flash::check_backup $backup
+    }
+    boot {}
+    default { bsp::die "usage: flash.tcl backup|program|restore|boot ..." }
+}
+
+set dev [bsp::open_board]
+
+switch -- $mode {
+    backup {
         set cfg [bsp::flash::open_cfgmem $dev]
         set t0 [clock seconds]
         readback_hw_cfgmem -hw_cfgmem $cfg -all -format bin -file $file
@@ -74,10 +89,6 @@ switch -- $mode {
         puts "PASS: backup"
     }
     program - restore {
-        set backup [lindex $argv 2]
-        if {$file eq "" || $backup eq ""} { bsp::die "usage: $mode <image.mcs|bin> <backup.bin>" }
-        if {![file exists $file]} { bsp::die "image '$file' not found" }
-        bsp::flash::check_backup $backup
         set cfg [bsp::flash::open_cfgmem $dev]
         set_property PROGRAM.FILES [list [file normalize $file]] $cfg
         set_property PROGRAM.ADDRESS_RANGE [expr {$mode eq "restore" ? "entire_device" : "use_file"}] $cfg
@@ -110,9 +121,6 @@ switch -- $mode {
             exit 1
         }
         puts "PASS: boot"
-    }
-    default {
-        bsp::die "usage: flash.tcl backup|program|restore|boot ..."
     }
 }
 bsp::close_board
