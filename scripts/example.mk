@@ -21,6 +21,9 @@ DEPS := $(shell find rtl ip -type f 2>/dev/null) $(wildcard *.xdc) build.tcl \
 
 MCS := build/$(TOP).mcs
 
+# A bitstream that failed timing is written before the check; never leave it to look up to date.
+.DELETE_ON_ERROR:
+
 .PHONY: all program sim clean flash-image flash
 
 all: $(BIT)
