@@ -64,7 +64,7 @@ uint64_t as02_iova(const as02_dev *dev, const void *p)
 
 int as02_read32(as02_dev *dev, uint32_t addr, uint32_t *value)
 {
-    if (addr % 4 || addr + 4 > dev->user_bar_bytes) {
+    if (addr % 4 || dev->user_bar_bytes < 4 || addr > dev->user_bar_bytes - 4) {
         return -EINVAL;
     }
     *value = dev->ops->user_read(dev, addr);
@@ -73,7 +73,7 @@ int as02_read32(as02_dev *dev, uint32_t addr, uint32_t *value)
 
 int as02_write32(as02_dev *dev, uint32_t addr, uint32_t value)
 {
-    if (addr % 4 || addr + 4 > dev->user_bar_bytes) {
+    if (addr % 4 || dev->user_bar_bytes < 4 || addr > dev->user_bar_bytes - 4) {
         return -EINVAL;
     }
     dev->ops->user_write(dev, addr, value);
@@ -173,6 +173,24 @@ static unsigned build_descriptors(as02_dev *dev, enum dma_dir dir, uint64_t card
     return n;
 }
 
+// Clear RUN and wait for the channel to go idle, so no transfer can still land in the DMA memory.
+// Returns false, and refuses all further DMA on this handle, if the engine will not stop.
+static bool stop_engine(as02_dev *dev, uint32_t ch)
+{
+    dev->ops->dma_write(dev, ch + XDMA_CH_CONTROL, 0);
+    const uint64_t deadline = now_us() + dev->poll_timeout_us;
+    while (dev->ops->dma_read(dev, ch + XDMA_CH_STATUS) & XDMA_STAT_BUSY) {
+        if (now_us() > deadline) {
+            dev->engine_stuck = true;
+            return false;
+        }
+    }
+    (void)dev->ops->dma_read(dev, ch + XDMA_CH_STATUS_RC);
+    // Whatever the engine wrote is visible before the caller reads the buffer.
+    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    return true;
+}
+
 static int run_engine(as02_dev *dev, enum dma_dir dir, unsigned count)
 {
     const uint32_t ch = dir == DMA_TO_CARD ? XDMA_H2C_CHANNEL : XDMA_C2H_CHANNEL;
@@ -198,14 +216,13 @@ static int run_engine(as02_dev *dev, enum dma_dir dir, unsigned count)
             break;
         }
         if (now_us() > deadline) {
-            dev->ops->dma_write(dev, ch + XDMA_CH_CONTROL, 0);
-            return -ETIMEDOUT;
+            return stop_engine(dev, ch) ? -ETIMEDOUT : -EIO;
         }
     }
     const uint32_t completed = dev->ops->dma_read(dev, ch + XDMA_CH_COMPLETED);
-    (void)dev->ops->dma_read(dev, ch + XDMA_CH_STATUS_RC);
-    dev->ops->dma_write(dev, ch + XDMA_CH_CONTROL, 0);
-    __atomic_thread_fence(__ATOMIC_SEQ_CST);
+    if (!stop_engine(dev, ch)) {
+        return -EIO;
+    }
 
     if (status & XDMA_STAT_ERRORS) {
         return -AS02_EDMA_ERROR;
@@ -213,14 +230,17 @@ static int run_engine(as02_dev *dev, enum dma_dir dir, unsigned count)
     return completed == count ? 0 : -AS02_EDMA_COUNT;
 }
 
-static int check_range(uint64_t card_addr, size_t len)
+static int check_transfer(const as02_dev *dev, uint64_t card_addr, size_t len)
 {
+    if (dev->engine_stuck) {
+        return -EIO;
+    }
     return (len == 0 || card_addr >= AS02_MEMORY_BYTES || len > AS02_MEMORY_BYTES - card_addr) ? -EINVAL : 0;
 }
 
 long as02_dma_write(as02_dev *dev, uint64_t card_addr, const void *buf, size_t len)
 {
-    int rc = check_range(card_addr, len);
+    int rc = check_transfer(dev, card_addr, len);
     for (size_t done = 0; !rc && done < len;) {
         size_t chunk = len - done < AS02_DATA_BYTES ? len - done : AS02_DATA_BYTES;
         memcpy(dev->dma_mem, (const uint8_t *)buf + done, chunk);
@@ -232,7 +252,7 @@ long as02_dma_write(as02_dev *dev, uint64_t card_addr, const void *buf, size_t l
 
 long as02_dma_read(as02_dev *dev, uint64_t card_addr, void *buf, size_t len)
 {
-    int rc = check_range(card_addr, len);
+    int rc = check_transfer(dev, card_addr, len);
     for (size_t done = 0; !rc && done < len;) {
         size_t chunk = len - done < AS02_DATA_BYTES ? len - done : AS02_DATA_BYTES;
         rc = run_engine(dev, DMA_FROM_CARD, build_descriptors(dev, DMA_FROM_CARD, card_addr + done, chunk));

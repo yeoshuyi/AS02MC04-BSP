@@ -28,6 +28,7 @@ struct mock {
     uint32_t cycles;
     uint32_t dma[MOCK_DMA_BAR_BYTES / 4];
     uint8_t card[AS02_MEMORY_BYTES];
+    enum mock_fault fault;
 };
 
 static uint32_t mock_user_read(as02_dev *dev, uint32_t addr)
@@ -138,6 +139,13 @@ static void mock_dma_write(as02_dev *dev, uint32_t addr, uint32_t value)
     struct mock *m = dev->backend;
     const uint32_t before = m->dma[addr / 4];
     m->dma[addr / 4] = value;
+    const int channel_control = addr == XDMA_H2C_CHANNEL + XDMA_CH_CONTROL || addr == XDMA_C2H_CHANNEL + XDMA_CH_CONTROL;
+    if (channel_control && m->fault != MOCK_OK) {
+        // A hung engine is busy while running; clearing RUN stops it unless it ignores that too.
+        const int busy = (value & XDMA_CTRL_RUN) || m->fault == MOCK_HANG_UNSTOPPABLE;
+        m->dma[(addr - XDMA_CH_CONTROL + XDMA_CH_STATUS) / 4] = busy ? XDMA_STAT_BUSY : 0;
+        return;
+    }
     if (addr == XDMA_H2C_CHANNEL + XDMA_CH_CONTROL && (value & ~before & XDMA_CTRL_RUN)) {
         run_channel(dev, XDMA_H2C_CHANNEL, XDMA_H2C_SGDMA, 1);
     } else if (addr == XDMA_C2H_CHANNEL + XDMA_CH_CONTROL && (value & ~before & XDMA_CTRL_RUN)) {
@@ -171,6 +179,7 @@ static int open_mock(as02_dev **out, int paged)
     }
     memset(mem, 0, AS02_DMA_BYTES);
     dev->dma_mem = mem;
+    dev->dma_map_bytes = AS02_DMA_BYTES;
     dev->user_bar_bytes = MOCK_USER_BAR_BYTES;
     dev->iova_base = MOCK_IOVA_BASE;
     m->dma[XDMA_H2C_CHANNEL / 4] = XDMA_ID_VALUE | 0x00000006u;
@@ -190,6 +199,16 @@ static int open_mock(as02_dev **out, int paged)
     snprintf(dev->name, sizeof(dev->name), "mock%s", paged ? " (no-IOMMU)" : "");
     *out = dev;
     return 0;
+}
+
+void as02_mock_fault(as02_dev *dev, enum mock_fault fault)
+{
+    struct mock *m = dev->backend;
+    m->fault = fault;
+    if (fault == MOCK_OK) {
+        m->dma[(XDMA_H2C_CHANNEL + XDMA_CH_STATUS) / 4] = 0;
+        m->dma[(XDMA_C2H_CHANNEL + XDMA_CH_STATUS) / 4] = 0;
+    }
 }
 
 int as02_open_mock(as02_dev **dev)
