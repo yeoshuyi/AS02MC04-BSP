@@ -18,7 +18,11 @@ import errno
 import os
 from dataclasses import dataclass
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING
+
+# Only for type checkers: importing typing.Self at run time needs Python 3.11, and 3.10 is supported.
+if TYPE_CHECKING:
+    from typing import Self
 
 
 class As02Error(OSError):
