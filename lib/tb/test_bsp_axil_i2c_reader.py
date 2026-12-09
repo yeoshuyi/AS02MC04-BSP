@@ -115,6 +115,28 @@ async def missing_bus_reports_nack(dut):
     assert status == 0b010 and data == tb.sfp_data[0x10:0x14]
 
 
+@cocotb.test(timeout_time=5, timeout_unit="ms")
+async def setup_writes_while_busy_are_ignored(dut):
+    """Changing DEVICE, ADDRESS or LENGTH during a transaction must not alter the one in flight."""
+    tb = Tb(dut)
+    await tb.reset()
+    await tb.wr(REG_DEVICE, EEPROM_ADDR)
+    await tb.wr(REG_ADDRESS, 0x0200)
+    await tb.wr(REG_LENGTH, 16)
+    await tb.wr(REG_CONTROL, 1 | (2 << 4))
+    await Timer(30, unit="us")                    # inside the address phase
+    assert await tb.rd(REG_STATUS) & 1, "the transaction ended too early for this test"
+    await tb.wr(REG_DEVICE, 0x23)
+    await tb.wr(REG_ADDRESS, 0x0000)
+    await tb.wr(REG_LENGTH, 2)
+    assert (await tb.rd(REG_DEVICE), await tb.rd(REG_ADDRESS), await tb.rd(REG_LENGTH)) == (EEPROM_ADDR, 0x200, 16)
+    while (status := await tb.rd(REG_STATUS)) & 1:
+        await Timer(5, unit="us")
+    assert status == 0b010, f"STATUS={status:#x}"
+    data = await tb.axil.read(REG_DATA, 16)
+    assert bytes(data.data) == tb.eeprom_data[0x200:0x210]
+
+
 @cocotb.test(timeout_time=10, timeout_unit="ms")
 async def clock_stretching(dut):
     """The target holds SCL low after random falling edges; the transfer must still be exact."""
