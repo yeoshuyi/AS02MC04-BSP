@@ -2,7 +2,8 @@
 // Copyright (c) 2026 AS02MC04-BSP contributors
 //
 // AXI4-Lite 1-to-SLAVES address demultiplexer. Slave n owns the window
-// [n * 2^WINDOW_W, (n + 1) * 2^WINDOW_W) and receives the WINDOW_W-bit offset into it. Addresses beyond the last window get DECERR (reads return 0).
+// [n * 2^WINDOW_W, (n + 1) * 2^WINDOW_W) and receives the WINDOW_W-bit offset into it. Addresses
+// beyond the last window get DECERR (reads return 0).
 // One write and one read are in flight at a time, which suits register blocks and JTAG masters.
 
 `default_nettype none
