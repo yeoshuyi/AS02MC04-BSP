@@ -11,6 +11,7 @@
 #include <errno.h>
 #include <fcntl.h>
 #include <limits.h>
+#include <linux/mman.h>
 #include <linux/vfio.h>
 #include <stdio.h>
 #include <stdlib.h>
@@ -74,11 +75,11 @@ static void vfio_close(as02_dev *dev)
     if (dev->dma_mem) {
         if (!v->noiommu && v->container >= 0) {
             struct vfio_iommu_type1_dma_unmap unmap = {
-                .argsz = sizeof(unmap), .iova = dev->iova_base, .size = AS02_DMA_BYTES,
+                .argsz = sizeof(unmap), .iova = dev->iova_base, .size = dev->dma_map_bytes,
             };
             ioctl(v->container, VFIO_IOMMU_UNMAP_DMA, &unmap);
         }
-        munmap(dev->dma_mem, AS02_DMA_BYTES);
+        munmap(dev->dma_mem, dev->dma_map_bytes);
     }
     for (int i = 0; i < 2; i++) {
         if (v->bar[i]) {
@@ -247,17 +248,43 @@ static int physical_pages(as02_dev *dev)
         }
     }
     close(fd);
+    // Physically contiguous memory (a hugepage) needs no per-page split: one descriptor per transfer.
+    bool contiguous = !rc;
+    for (size_t i = 1; contiguous && i < pages; i++) {
+        contiguous = dev->page_iova[i] == dev->page_iova[0] + i * AS02_PAGE_SIZE;
+    }
+    if (contiguous) {
+        dev->iova_base = dev->page_iova[0];
+        free(dev->page_iova);
+        dev->page_iova = NULL;
+    }
     return rc;
+}
+
+// One 2 MiB hugepage if the system has any free (one IOMMU entry, physically contiguous), otherwise
+// ordinary pages. Either way the memory is populated and locked.
+static void *alloc_dma_memory(size_t *bytes)
+{
+    const int flags = MAP_PRIVATE | MAP_ANONYMOUS | MAP_POPULATE | MAP_LOCKED;
+    const size_t huge = 2u * 1024u * 1024u;
+    void *p = mmap(NULL, huge, PROT_READ | PROT_WRITE, flags | MAP_HUGETLB | MAP_HUGE_2MB, -1, 0);
+    if (p != MAP_FAILED) {
+        *bytes = huge;
+        return p;
+    }
+    *bytes = AS02_DMA_BYTES;
+    return mmap(NULL, AS02_DMA_BYTES, PROT_READ | PROT_WRITE, flags, -1, 0);
 }
 
 static int map_dma_memory(struct vfio *v, as02_dev *dev)
 {
-    void *p = mmap(NULL, AS02_DMA_BYTES, PROT_READ | PROT_WRITE,
-                   MAP_PRIVATE | MAP_ANONYMOUS | MAP_POPULATE | MAP_LOCKED, -1, 0);
+    size_t bytes;
+    void *p = alloc_dma_memory(&bytes);
     if (p == MAP_FAILED) {
         return -errno;
     }
     dev->dma_mem = p;
+    dev->dma_map_bytes = bytes;
     if (v->noiommu) {
         return physical_pages(dev);
     }
@@ -266,7 +293,7 @@ static int map_dma_memory(struct vfio *v, as02_dev *dev)
         .flags = VFIO_DMA_MAP_FLAG_READ | VFIO_DMA_MAP_FLAG_WRITE,
         .vaddr = (uintptr_t)p,
         .iova = VFIO_IOVA_BASE,
-        .size = AS02_DMA_BYTES,
+        .size = bytes,
     };
     if (ioctl(v->container, VFIO_IOMMU_MAP_DMA, &map)) {
         return -errno;

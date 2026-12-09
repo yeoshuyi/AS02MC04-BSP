@@ -44,7 +44,7 @@ make test       # unit tests and the self-test against the mock card (no hardwar
    ```bash
    build/as02dma info                  # identity, link, LEDs, temperature and supplies
    build/as02dma test                  # self-test: registers, SYSMON, 512 KiB and random DMA; prints PASS
-   build/as02dma bench                 # DMA throughput in both directions
+   build/as02dma bench                 # DMA throughput, and 64-byte latency (min/median/p99/max)
    build/as02dma led 5
    build/as02dma h2c 0x0 image.bin && build/as02dma c2h 0x0 4096 - | xxd | head
    ```
@@ -63,11 +63,17 @@ only on a test machine.
 - `as02_open_vfio` finds the card's IOMMU group, attaches it to a VFIO container, and maps both memory
   BARs. It recognises the XDMA register BAR by its identifier (`0x1FC0xxxx`), so the BAR order does not
   matter. It then enables bus mastering and pins a 1 MiB DMA buffer plus a descriptor area at a fixed bus
-  address.
+  address. The buffer comes from one 2 MiB hugepage when the system has one free
+  (`echo 8 | sudo tee /proc/sys/vm/nr_hugepages`), so it needs a single IOMMU entry and, in no-IOMMU mode,
+  is physically contiguous (one descriptor per transfer instead of one per 4 KiB page). Without hugepages it
+  falls back to ordinary pages.
 - Each transfer is copied through that buffer. The library writes the XDMA descriptor list (one
   descriptor, or one per page in no-IOMMU mode), points the channel's SGDMA registers at it, sets the run
   bit and polls the channel status (AMD PG195). The engine's error bits and its completed-descriptor
   count are both checked.
+- If a transfer doesn't finish in time, the library clears the run bit and waits for the engine to go idle
+  before returning `-ETIMEDOUT`, so nothing can land in the buffer afterwards. If the engine won't stop,
+  it returns `-EIO` and refuses all further DMA on that handle; reload the bitstream before trying again.
 - There are no interrupts. Polling keeps the driver small, and a busy-wait costs nothing extra for a
   self-test or a benchmark.
 

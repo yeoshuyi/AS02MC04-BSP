@@ -39,6 +39,9 @@ static void test_registers(as02_dev *dev)
     CHECK(as02_read32(dev, AS02_REG_STATUS, &v) == 0 && (v & 1));
     CHECK(as02_read32(dev, 2, &v) == -EINVAL);
     CHECK(as02_write32(dev, 0x10000, 0) == -EINVAL);
+    CHECK(as02_read32(dev, 0xFFFFFFFCu, &v) == -EINVAL);    // addr + 4 wraps to 0 in 32 bits
+    CHECK(as02_write32(dev, 0xFFFFFFFCu, 0) == -EINVAL);
+    CHECK(as02_read32(dev, 0xFFFCu, &v) == 0);              // last word of the 64 KiB BAR
 
     struct as02_sysmon s;
     CHECK(as02_read_sysmon(dev, &s) == 0);
@@ -89,6 +92,27 @@ static void test_dma(as02_dev *dev)
     CHECK(as02_dma_read(dev, 0, back, 0) == -EINVAL);
 }
 
+// A transfer that never completes must leave the engine stopped and idle before the error returns.
+static void test_timeout(as02_dev *dev)
+{
+    uint8_t buf[64] = {0};
+    dev->poll_timeout_us = 1000;
+
+    as02_mock_fault(dev, MOCK_HANG);
+    CHECK(as02_dma_write(dev, 0, buf, sizeof(buf)) == -ETIMEDOUT);
+    CHECK(!(dev->ops->dma_read(dev, XDMA_H2C_CHANNEL + XDMA_CH_STATUS) & XDMA_STAT_BUSY));
+    CHECK(!(dev->ops->dma_read(dev, XDMA_H2C_CHANNEL + XDMA_CH_CONTROL) & XDMA_CTRL_RUN));
+    as02_mock_fault(dev, MOCK_OK);
+    round_trip(dev, 0, 4096, 9);                       // a stopped engine is reusable
+
+    // An engine that ignores the stop may still write the buffer: refuse all further DMA.
+    as02_mock_fault(dev, MOCK_HANG_UNSTOPPABLE);
+    CHECK(as02_dma_read(dev, 0, buf, sizeof(buf)) == -EIO);
+    as02_mock_fault(dev, MOCK_OK);
+    CHECK(as02_dma_write(dev, 0, buf, sizeof(buf)) == -EIO);
+    CHECK(as02_dma_read(dev, 0, buf, sizeof(buf)) == -EIO);
+}
+
 static void run(const char *what, int (*open_fn)(as02_dev **))
 {
     as02_dev *dev = NULL;
@@ -100,6 +124,7 @@ static void run(const char *what, int (*open_fn)(as02_dev **))
     int before = failures;
     test_registers(dev);
     test_dma(dev);
+    test_timeout(dev);
     printf("%s: %s\n", failures == before ? "ok  " : "FAIL", what);
     as02_close(dev);
 }

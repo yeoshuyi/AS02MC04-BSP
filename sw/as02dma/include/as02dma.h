@@ -68,7 +68,10 @@ int as02_check_identity(as02_dev *dev);
 /*
  * DMA between host memory and card memory (card AXI addresses 0 .. AS02_MEMORY_BYTES - 1).
  * Any alignment and length up to the size of the library's DMA buffer (as02_dma_max) is allowed;
- * longer transfers are split. Returns the number of bytes moved.
+ * longer transfers are split. Returns the number of bytes moved, or a negative error:
+ * -ETIMEDOUT when the engine did not finish (it is stopped and idle again, so the next call can retry),
+ * -EIO when the engine would not stop. The card may then still write the library's DMA memory, so every
+ * later transfer on this handle fails with -EIO; close it and reset the card (e.g. reload the bitstream).
  */
 long as02_dma_write(as02_dev *dev, uint64_t card_addr, const void *buf, size_t len);
 long as02_dma_read(as02_dev *dev, uint64_t card_addr, void *buf, size_t len);

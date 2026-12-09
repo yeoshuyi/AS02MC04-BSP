@@ -23,5 +23,7 @@ __pycache__/
 *.pyc
 *.result.xml
 clockInfo.txt
-# Vivado placer congestion dumps, written to the working directory
+# Vivado router debug dumps, written to the working directory
 cong/
+*_CongestedCLBsAndNets.txt
+tight_setup_hold_pins.txt

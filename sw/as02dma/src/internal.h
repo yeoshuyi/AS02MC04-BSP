@@ -80,8 +80,11 @@ struct as02_dev {
     uint64_t iova_base;      /* bus address of dma_mem when it is contiguous on the bus */
     uint64_t *page_iova;     /* per-page bus addresses when it is not (no-IOMMU), else NULL */
 
+    size_t dma_map_bytes;    /* length of the dma_mem mapping (AS02_DMA_BYTES, or a whole hugepage) */
+
     uint32_t user_bar_bytes;
     unsigned poll_timeout_us;
+    bool engine_stuck;       /* an engine ignored a stop; the DMA memory may still be written */
 };
 
 /* Bus address of a byte in dev->dma_mem. */
@@ -92,5 +95,9 @@ as02_dev *as02_alloc(const struct as02_ops *ops, void *backend);
 
 /* Mock with scattered per-page bus addresses, as in VFIO no-IOMMU mode. For tests. */
 int as02_open_mock_paged(as02_dev **dev);
+
+/* Make the mock's engines misbehave, for tests: they stay busy until stopped, or ignore the stop too. */
+enum mock_fault { MOCK_OK, MOCK_HANG, MOCK_HANG_UNSTOPPABLE };
+void as02_mock_fault(as02_dev *dev, enum mock_fault fault);
 
 #endif
