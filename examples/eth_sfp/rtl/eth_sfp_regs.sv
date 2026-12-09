@@ -21,6 +21,7 @@
 //   0x24 + 0x10*p    RO  RX_OK       good frames received
 //   0x28 + 0x10*p    RO  RX_BAD      frames with a bad FCS, error characters or wrong content
 //   0x2C + 0x10*p    RO  RX_SEQ_ERR  good frames out of sequence (lost frames)
+// Only address bits [7:2] are decoded, so the map repeats every 256 bytes.
 // Counters run freely from reset; take differences. Reserved CTRL bits and unmapped addresses read 0;
 // writes to them are ignored.
 
