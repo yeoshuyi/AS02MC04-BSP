@@ -112,8 +112,9 @@ switch -- $mode {
             reset_hw_axi $axi
             foreach {name addr} {ID 0x00000000 FREQ_SFP 0x0000001C} {
                 set t [create_hw_axi_txn -force boot_rd $axi -address $addr -type read]
-                run_hw_axi -quiet $t
-                puts [format "INFO: %-14s 0x%s" "AXI $name" [get_property DATA $t]]
+                # Informational only, but never print the DATA of a transaction that failed.
+                set value [expr {[catch {run_hw_axi $t}] ? "unreadable" : "0x[get_property DATA $t]"}]
+                puts [format "INFO: %-14s %s" "AXI $name" $value]
             }
         }
         if {[get_property {REGISTER.CONFIG_STATUS.BIT[14]_DONE_PIN} $dev] ne "1"} {
