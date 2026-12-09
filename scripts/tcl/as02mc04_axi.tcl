@@ -53,7 +53,8 @@ proc bsp::axi::txn {type addr n {data ""}} {
     if {$n > 1} { lappend args -burst INCR }
     if {$type eq "write"} { lappend args -data $data }
     set t [create_hw_axi_txn {*}$args]
-    run_hw_axi -quiet $t
+    # No -quiet: it would also swallow a failed transaction and leave stale DATA to be read.
+    run_hw_axi $t
     return $t
 }
 

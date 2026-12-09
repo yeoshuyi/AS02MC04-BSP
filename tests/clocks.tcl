@@ -39,12 +39,12 @@ reset_hw_axi $::axi
 
 proc rd {addr} {
     set t [create_hw_axi_txn -force rd_txn $::axi -address [format 0x%08x $addr] -type read]
-    run_hw_axi -quiet $t
+    run_hw_axi $t
     return [expr {"0x[get_property DATA $t]"}]
 }
 proc wr {addr value} {
     set t [create_hw_axi_txn -force wr_txn $::axi -address [format 0x%08x $addr] -data [format %08x $value] -type write]
-    run_hw_axi -quiet $t
+    run_hw_axi $t
 }
 proc uptime {} {
     set lo [rd 0x14]
