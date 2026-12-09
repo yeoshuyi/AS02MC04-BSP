@@ -30,4 +30,13 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
 - Documentation: hardware reference, pinout, flashing, troubleshooting, dependencies, sources and
   attribution.
 
+### Fixed
+- `sw/as02dma`: a DMA timeout now waits for the engine to stop before returning, and refuses further DMA
+  if it will not; the BAR bounds check no longer wraps for addresses near 4 GiB.
+- Vivado scratch and router debug files stay in each example's `build/` directory instead of the source tree.
+
+### Changed
+- `sw/as02dma` uses a 2 MiB hugepage for its DMA buffer when one is available; `as02dma bench` also reports
+  64-byte transfer latency.
+
 [Unreleased]: https://github.com/yeoshuyi/AS02MC04-BSP/commits/main

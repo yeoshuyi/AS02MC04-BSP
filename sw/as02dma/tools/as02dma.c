@@ -22,7 +22,7 @@ static const char usage[] =
     "  led <0..15>                  set the four user LEDs\n"
     "  h2c <card addr> <file>       DMA a file into card memory\n"
     "  c2h <card addr> <len> <file> DMA card memory into a file ('-' for stdout)\n"
-    "  bench [bytes]                DMA throughput in both directions (default 512 KiB)\n"
+    "  bench [bytes]                DMA throughput (default 512 KiB) and 64-byte latency, both directions\n"
     "  test                         register, SYSMON and DMA self-test; prints PASS or FAIL\n"
     "\n"
     "The card must be bound to vfio-pci (see sw/as02dma/README.md). --mock uses an in-memory model.\n";
@@ -109,6 +109,33 @@ static int cmd_c2h(as02_dev *dev, unsigned long long addr, unsigned long long le
     return ok ? 0 : fail(path, -EIO);
 }
 
+static int cmp_double(const void *a, const void *b)
+{
+    const double x = *(const double *)a, y = *(const double *)b;
+    return (x > y) - (x < y);
+}
+
+// Time single 64-byte transfers, each one a full submit, run and completion poll, so the figures are the
+// per-transfer cost an application sees (descriptor setup, doorbell, PCIe round trips, bounce copy).
+static int bench_latency(as02_dev *dev, int dir)
+{
+    enum { SAMPLES = 1000, BYTES = 64 };
+    static double us[SAMPLES];
+    unsigned char buf[BYTES] = {0};
+    for (int i = 0; i < SAMPLES; i++) {
+        double t0 = seconds();
+        long rc = dir ? as02_dma_read(dev, 0, buf, BYTES) : as02_dma_write(dev, 0, buf, BYTES);
+        us[i] = (seconds() - t0) * 1e6;
+        if (rc < 0) {
+            return (int)rc;
+        }
+    }
+    qsort(us, SAMPLES, sizeof(us[0]), cmp_double);
+    printf("%s  %d bytes x %d: latency min %.1f us, median %.1f us, p99 %.1f us, max %.1f us\n",
+           dir ? "c2h" : "h2c", BYTES, SAMPLES, us[0], us[SAMPLES / 2], us[SAMPLES * 99 / 100], us[SAMPLES - 1]);
+    return 0;
+}
+
 static int cmd_bench(as02_dev *dev, size_t len)
 {
     unsigned char *buf = len && len <= AS02_MEMORY_BYTES ? malloc(len) : NULL;
@@ -130,6 +157,12 @@ static int cmd_bench(as02_dev *dev, size_t len)
         printf("%s  %zu bytes x %d: %.1f MB/s\n", dir ? "c2h" : "h2c", len, rounds, len * rounds / dt / 1e6);
     }
     free(buf);
+    for (int dir = 0; dir < 2; dir++) {
+        int rc = bench_latency(dev, dir);
+        if (rc) {
+            return fail("bench", rc);
+        }
+    }
     return 0;
 }
 
