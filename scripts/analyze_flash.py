@@ -32,6 +32,8 @@ def parse_packets(data: bytes, start: int, limit: int = 4096) -> list[str]:
             op = (word >> 27) & 0x3
             reg = (word >> 13) & 0x3FFF
             count = word & 0x7FF
+            if pos + 4 * count > len(data):  # cut off mid-packet: a truncated dump
+                break
             if op == 2 and count and reg in REG_NAMES:
                 (value,) = struct.unpack(">I", data[pos:pos + 4])
                 name = REG_NAMES[reg]
@@ -54,7 +56,7 @@ def main() -> int:
     data = args.dump.read_bytes()
     print(f"file      {args.dump.name}  {len(data)} bytes  sha256 {hashlib.sha256(data).hexdigest()}")
     used = len(data) - data.count(b"\xff")
-    print(f"non-0xFF  {used} bytes ({100 * used / len(data):.1f} %)")
+    print(f"non-0xFF  {used} bytes ({100 * used / max(len(data), 1):.1f} %)")
     offsets = []
     pos = data.find(SYNC)
     while pos != -1:
