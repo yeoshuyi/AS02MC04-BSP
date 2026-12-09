@@ -18,6 +18,9 @@ namespace eval bsp {
         array set o $args
         set out [file normalize $o(-out)]
         file mkdir $out/ip
+        # Vivado writes scratch files (.Xil/, clockInfo.txt, router congestion dumps) to the working
+        # directory; keep them in the build directory instead of the source tree.
+        cd $out
 
         create_project -in_memory -part $part
         set_property TARGET_LANGUAGE Verilog [current_project]
