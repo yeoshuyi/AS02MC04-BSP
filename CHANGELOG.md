@@ -25,6 +25,7 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
 - `make new-project`: Vivado GUI project with the board part, as RTL or block design.
 - `sw/as02dma`: kernel-bypass (VFIO) driver, C library, Python binding and `as02dma` tool for the PCIe example;
   `sw/as02gui`: desktop GUI on top of it.
+- `sw/as02web`: browser interface with the same controls as the GUI, for machines without a display.
 - Reusable SystemVerilog library (`lib/rtl`) with cocotb testbenches (`lib/tb`).
 - Non-destructive hardware tests (`make -C tests ...`) and host scripts for Ethernet and PCIe DMA.
 - Documentation: hardware reference, pinout, flashing, troubleshooting, dependencies, sources and
