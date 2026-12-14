@@ -50,6 +50,26 @@ static void test_registers(as02_dev *dev)
     CHECK(s.vccaux_v > 1.79 && s.vccaux_v < 1.81);
 }
 
+static void test_ethernet(as02_dev *dev)
+{
+    uint32_t v;
+    CHECK(as02_read32(dev, 0x2008, &v) == 0 && v == 0x45313047);
+    CHECK(as02_read32(dev, 0x2108, &v) == 0 && v == 0x45313047);        // only address bits 7:2 are decoded
+    CHECK(as02_read32(dev, 0x2014, &v) == 0 && v == 1514);
+    CHECK(as02_write32(dev, 0x2010, 0xFFFFFFFFu) == 0);
+    CHECK(as02_read32(dev, 0x2010, &v) == 0 && v == 0x8000F773);
+    CHECK(as02_write32(dev, 0x2010, 0) == 0);
+    uint32_t tx0, ok0;
+    CHECK(as02_read32(dev, 0x2020, &tx0) == 0 && as02_read32(dev, 0x2024, &ok0) == 0);
+    CHECK(as02_write32(dev, 0x2010, 0x21) == 0);                        // port 0 generator, near-end loopback
+    CHECK(as02_read32(dev, 0x2020, &v) == 0 && v - tx0 == 1000);
+    CHECK(as02_read32(dev, 0x2024, &v) == 0 && v - ok0 == 2000);
+    CHECK(as02_write32(dev, 0x2010, 0x21 | 1u << 12) == 0);             // TX inverted only: nothing comes back
+    CHECK(as02_read32(dev, 0x2024, &v) == 0 && v - ok0 == 2000);
+    CHECK(as02_read32(dev, 0x3000, &v) == 0 && v == 0xFFFFFFFF);
+    CHECK(as02_write32(dev, 0x2010, 0) == 0);
+}
+
 static void round_trip(as02_dev *dev, uint64_t addr, size_t len, unsigned seed)
 {
     uint8_t *out = malloc(len), *in = malloc(len);
@@ -152,6 +172,7 @@ static void run(const char *what, int (*open_fn)(as02_dev **))
     }
     int before = failures;
     test_registers(dev);
+    test_ethernet(dev);
     test_engine_registers(dev);
     test_dma(dev);
     test_late_start(dev);

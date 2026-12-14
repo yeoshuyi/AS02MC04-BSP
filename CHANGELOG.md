@@ -10,6 +10,8 @@ All notable changes to this project are listed here. The format follows
 First public version. Hardware results are in [`docs/evidence/`](docs/evidence/).
 
 ### Added
+- Ethernet port tests in the browser interface: port status and counters, loopback and polarity settings,
+  a loopback self-test, and a test of a port against a host NIC. The mock card models the two ports.
 - `docs/pcie_bringup.md`: the PCIe example in a host slot, the diagnosis of a closed root port memory
   window, link width observations and measured DMA throughput. Hardware test logs from 2026-12-14.
 - Pinout (`board/pinout.csv`, 78 signals, cross-checked against six community sources) with a generator for

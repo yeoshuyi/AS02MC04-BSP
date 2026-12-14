@@ -30,14 +30,82 @@ struct mock {
     uint8_t card[AS02_MEMORY_BYTES];
     enum mock_fault fault;
     unsigned idle_polls[2];   /* MOCK_LATE_START: status reads left before channel n starts */
+    uint32_t eth_scratch;
+    uint32_t eth_ctrl;
+    uint32_t eth_frame_len;
+    uint32_t eth_tx[2];
+    uint32_t eth_rx_ok[2];
 };
+
+#define MOCK_ETH_BASE        0x2000u
+#define MOCK_ETH_END         0x3000u
+#define MOCK_ETH_CTRL_MASK   0x8000F773u
+#define MOCK_ETH_FRAMES_STEP 1000u    /* frames a running generator sends between two register reads */
+
+static unsigned eth_loopback(const struct mock *m, unsigned port)
+{
+    return m->eth_ctrl >> (4 + 4 * port) & 7;
+}
+
+// There is no peer: a port only sees its own frames, in near-end loopback with matching polarity.
+static int eth_loops_back(const struct mock *m, unsigned port)
+{
+    return eth_loopback(m, port) == 2 && (m->eth_ctrl >> (12 + port) & 1) == (m->eth_ctrl >> (14 + port) & 1);
+}
+
+static uint32_t mock_eth_read(struct mock *m, uint32_t addr)
+{
+    for (unsigned port = 0; port < 2; port++) {
+        if (m->eth_ctrl >> port & 1) {
+            m->eth_tx[port] += MOCK_ETH_FRAMES_STEP;
+            if (eth_loops_back(m, port)) {
+                m->eth_rx_ok[port] += MOCK_ETH_FRAMES_STEP;
+            }
+        }
+    }
+    const uint32_t reg = addr & 0xFC;   // the block decodes address bits 7:2 only
+    switch (reg) {
+    case 0x00: return AS02_ID;
+    case 0x04: return 0x00010001;
+    case 0x08: return 0x45313047;       // "E10G"
+    case 0x0C: return m->eth_scratch;
+    case 0x10: return m->eth_ctrl;
+    case 0x14: return m->eth_frame_len;
+    case 0x18: {
+        // QPLL locked, resets done, power good; SFP0 has a module, SFP1 does not (absent, no signal).
+        uint32_t lock = (eth_loopback(m, 0) == 2) | (eth_loopback(m, 1) == 2) << 1;
+        return 0x7 | lock << 4 | 0x300 | 1u << 13 | 1u << 15;
+    }
+    default:
+        if (reg >= 0x20 && reg < 0x30) {
+            const unsigned port = (reg - 0x20) >> 4;
+            switch (reg & 0xC) {
+            case 0x0: return m->eth_tx[port];
+            case 0x4: return m->eth_rx_ok[port];
+            }
+        }
+        return 0;
+    }
+}
+
+static void mock_eth_write(struct mock *m, uint32_t addr, uint32_t value)
+{
+    switch (addr & 0xFC) {
+    case 0x0C: m->eth_scratch = value; break;
+    case 0x10: m->eth_ctrl = value & MOCK_ETH_CTRL_MASK; break;
+    case 0x14: m->eth_frame_len = value & 0x3FFF; break;
+    }
+}
 
 static uint32_t mock_user_read(as02_dev *dev, uint32_t addr)
 {
     struct mock *m = dev->backend;
+    if (addr >= MOCK_ETH_BASE && addr < MOCK_ETH_END) {
+        return mock_eth_read(m, addr);
+    }
     switch (addr) {
     case AS02_REG_ID:      return AS02_ID;
-    case AS02_REG_VERSION: return 0x00010000;
+    case AS02_REG_VERSION: return 0x00010001;
     case AS02_REG_EXAMPLE: return AS02_EXAMPLE_PDMA;
     case AS02_REG_SCRATCH: return m->scratch;
     case AS02_REG_LED:     return m->led;
@@ -59,14 +127,16 @@ static uint32_t mock_user_read(as02_dev *dev, uint32_t addr)
     case AS02_SYSMON_BASE + 4 * 0x27: return 0x4810;
     default:
         // Other register and SYSMON addresses read as zero; beyond them the demux answers DECERR.
-        return addr < AS02_SYSMON_BASE + 0x400 ? 0 : 0xFFFFFFFF;
+        return addr < MOCK_ETH_BASE ? 0 : 0xFFFFFFFF;
     }
 }
 
 static void mock_user_write(as02_dev *dev, uint32_t addr, uint32_t value)
 {
     struct mock *m = dev->backend;
-    if (addr == AS02_REG_SCRATCH) {
+    if (addr >= MOCK_ETH_BASE && addr < MOCK_ETH_END) {
+        mock_eth_write(m, addr, value);
+    } else if (addr == AS02_REG_SCRATCH) {
         m->scratch = value;
     } else if (addr == AS02_REG_LED) {
         m->led = value & 0xF;
@@ -200,6 +270,7 @@ static int open_mock(as02_dev **out, int paged)
         return -ENOMEM;
     }
     memset(mem, 0, AS02_DMA_BYTES);
+    m->eth_frame_len = 1514;
     dev->dma_mem = mem;
     dev->dma_map_bytes = AS02_DMA_BYTES;
     dev->user_bar_bytes = MOCK_USER_BAR_BYTES;
