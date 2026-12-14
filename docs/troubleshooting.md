@@ -42,6 +42,12 @@ They sit in HD banks 86 and 87, and SYSMON measured VCCO = 3.28 V on both
 *Observed.* REFCLK (T7/T6) comes from the host slot. On a powered riser without a host, the frequency counter on that
 input reads a few MHz of noise rather than 100 MHz. That is expected and not a board fault.
 
+### PCIe reference clock reads about 0.25 % low in a host
+*Observed.* In a host slot the reference read 99.769 MHz. Many hosts enable spread-spectrum clocking,
+which the PCIe CEM spec allows as a down-spread of up to 0.5 % on top of ±300 ppm, so a 1 s average sits
+low. `make -C tests clocks` checks the PCIe reference against that window, widened by its 1000 ppm
+measurement margin.
+
 ## Flash
 
 ### Flash readback differs between reads

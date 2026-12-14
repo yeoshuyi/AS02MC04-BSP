@@ -5,7 +5,8 @@
 #   * programs examples/blinky/build/as02mc04_blinky.bit (volatile, over JTAG)
 #   * 100 MHz system clock: uptime counter timed against the host clock over GATE_S seconds
 #   * SFP 156.25 MHz reference: counted in hardware against the system clock (1 s gate)
-#   * PCIe 100 MHz reference: checked when present (or when PCIE_REFCLK=1); absent off-host
+#   * PCIe 100 MHz reference: checked when present (or when PCIE_REFCLK=1); absent off-host. Hosts may
+#     spread the clock (PCIe CEM: 100 MHz +/-300 ppm, down-spread up to 0.5 %), so its window is lopsided
 #   * SYSMON VUSER0/1 = VCCO of HD banks 86 and 87
 # Exit 0 = PASS, 1 = FAIL, 2 = setup error.
 
@@ -14,14 +15,16 @@ source [file join [file dirname [info script]] .. scripts tcl as02mc04_hw.tcl]
 set root [file normalize [file join [file dirname [info script]] ..]]
 set bit  [file join $root examples blinky build as02mc04_blinky.bit]
 set gate_s [bsp::env_or CLOCK_GATE_S 20]
-set tol 0.001
+set tol_ppm 1000
 set failures {}
 
-proc check {name value expected tol} {
+# Passes when value is within expected + [lo_ppm, hi_ppm].
+proc check {name value expected lo_ppm hi_ppm} {
     upvar failures failures
-    set err [expr {abs(double($value) - $expected) / $expected}]
-    set ok [expr {$err <= $tol}]
-    puts [format "INFO: %-22s %14.0f Hz  expected %.0f  error %.4f %%  %s" $name $value $expected [expr {$err * 100}] [expr {$ok ? "ok" : "FAIL"}]]
+    set ok [bsp::freq_in_window $value $expected $lo_ppm $hi_ppm]
+    set err_ppm [expr {(double($value) - $expected) / $expected * 1e6}]
+    puts [format "INFO: %-22s %14.0f Hz  expected %.0f  error %+.0f ppm (allowed %+d..%+d)  %s" \
+        $name $value $expected $err_ppm [expr {round($lo_ppm)}] [expr {round($hi_ppm)}] [expr {$ok ? "ok" : "FAIL"}]]
     if {!$ok} { lappend failures "$name = $value Hz" }
 }
 
@@ -65,17 +68,18 @@ after [expr {int($gate_s * 1000)}]
 set t1 [clock microseconds]; set u1 [uptime]; set t1b [clock microseconds]
 set host_s [expr {(($t1 + $t1b) - ($t0 + $t0b)) / 2.0e6}]
 set jitter_s [expr {(($t0b - $t0) + ($t1b - $t1)) / 2.0e6}]
-check "clk_100m (vs host)" [expr {($u1 - $u0) / $host_s}] 100e6 [expr {$tol + $jitter_s / $host_s}]
+set sys_ppm [expr {$tol_ppm + $jitter_s / $host_s * 1e6}]
+check "clk_100m (vs host)" [expr {($u1 - $u0) / $host_s}] 100e6 [expr {-$sys_ppm}] $sys_ppm
 
 # Wait for two fresh gate windows so the hardware counters are settled.
 set upd [rd 0x24]
 while {[rd 0x24] < $upd + 2} { after 200 }
-check "sfp_refclk" [rd 0x1C] 156.25e6 $tol
+check "sfp_refclk" [rd 0x1C] 156.25e6 [expr {-$tol_ppm}] $tol_ppm
 # Off-host (bench riser) there is no PCIe REFCLK; the undriven input buffer then counts noise.
 # Set PCIE_REFCLK=1 when the card is in a host slot to make the 100 MHz check mandatory.
 set pcie [rd 0x20]
 if {[bsp::env_or PCIE_REFCLK 0] || abs($pcie - 100e6) < 1e6} {
-    check "pcie_refclk" $pcie 100e6 $tol
+    check "pcie_refclk" $pcie 100e6 {*}[bsp::pcie_refclk_window $tol_ppm]
 } else {
     puts [format "INFO: %-22s %14d Hz  absent (no host REFCLK; set PCIE_REFCLK=1 in a host)" "pcie_refclk" $pcie]
 }
