@@ -105,10 +105,10 @@ SYSMON readings at idle, with a design loaded and the card on a powered riser wi
 
 | Rail | Reading | Specification (DS922) |
 |---|---|---|
-| Die temperature | 27–35 °C | 0–100 °C (commercial) |
-| VCCINT | 0.850 V | 0.825–0.876 V |
-| VCCAUX | 1.808 V | 1.746–1.854 V |
-| VCCBRAM | 0.850 V | 0.825–0.876 V |
+| Die temperature | 27-35 °C | 0-100 °C (commercial) |
+| VCCINT | 0.850 V | 0.825-0.876 V |
+| VCCAUX | 1.808 V | 1.746-1.854 V |
+| VCCBRAM | 0.850 V | 0.825-0.876 V |
 
 The passive heatsink is designed for server airflow, so on an open bench the card needs a fan for
 long runs. `make device-info` and `make -C tests sysmon` fail when the die is above 85 °C, and every BSP

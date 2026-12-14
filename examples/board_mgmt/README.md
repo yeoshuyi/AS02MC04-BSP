@@ -21,7 +21,7 @@ Three board management functions, all driven from Vivado over JTAG:
 |---|---|
 | [`bsp_axi4_ram`](../../lib/rtl/bsp_axi4_ram.sv) | AXI4 RAM slave, `RAM_STYLE` "block" or "ultra" |
 | [`bsp_axil_demux`](../../lib/rtl/bsp_axil_demux.sv) | AXI4-Lite 1-to-N address decoder, DECERR outside the windows |
-| [`bsp_axil_i2c_reader`](../../lib/rtl/bsp_axil_i2c_reader.sv) / [`bsp_i2c_master`](../../lib/rtl/bsp_i2c_master.sv) | I2C reads of up to 256 bytes, 0–2 pointer bytes, clock stretching with a 25 ms timeout; register map in the file header |
+| [`bsp_axil_i2c_reader`](../../lib/rtl/bsp_axil_i2c_reader.sv) / [`bsp_i2c_master`](../../lib/rtl/bsp_i2c_master.sv) | I2C reads of up to 256 bytes, 0-2 pointer bytes, clock stretching with a 25 ms timeout; register map in the file header |
 | [`bsp_axil_drp`](../../lib/rtl/bsp_axil_drp.sv) | AXI4-Lite to DRP, with a timeout (SLVERR) |
 | [`board_mgmt_regs`](rtl/board_mgmt_regs.sv) | ID, scratch, LEDs, SFP sideband status |
 
@@ -44,7 +44,7 @@ These are the results from our board (see [`docs/evidence/m8_eeprom.log`](../../
 | 1 SMBus | G9/G10 | 0x50 | 24Cxx EEPROM ("SYS_FRU"), programmed. The PCA9535 at 0x20 that other sources list did not answer |
 | 2, 3 SFP | C13/C14, D10/D11 | module at 0x50/0x51 | only when a module is fitted |
 
-The engine can't write device contents. The only bytes it sends after an address are the 0–2 pointer
+The engine can't write device contents. The only bytes it sends after an address are the 0-2 pointer
 bytes that select where a read starts. One exception: on a 24Cxx with 1-byte addressing, a 2-byte pointer
 stores its second byte as data. So `tests/board_mgmt.tcl` uses a 1-byte pointer first, and switches to a
 2-byte pointer only when the two reads disagree (which shows the part ignored the 1-byte pointer).
