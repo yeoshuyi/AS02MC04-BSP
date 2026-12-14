@@ -5,6 +5,8 @@
 // primitives. DRP register n is at byte address 4*n (higher address bits are ignored); data is the
 // low 16 bits of each word.
 // One access at a time. If DRDY does not arrive within TIMEOUT cycles the access ends with SLVERR.
+// The port may still answer later, and it must not see DEN again before it does (UG580), so after a
+// timeout new accesses wait until that late DRDY arrives (and is discarded) or another TIMEOUT passes.
 
 `default_nettype none
 
@@ -51,15 +53,16 @@ module bsp_axil_drp #(
 
     localparam logic [1:0] OKAY = 2'b00, SLVERR = 2'b10;
 
-    logic                       busy, is_write;
+    logic                       busy, draining, is_write;
     logic [$clog2(TIMEOUT)-1:0] timer;
 
     // A write needs both halves of the 16-bit DRP word; partial writes are refused.
     wire write_ok = s_axil_wstrb[1:0] == 2'b11;
 
     // Writes take priority when both channels are ready in the same cycle.
-    wire start_write = !busy && !s_axil_bvalid && !s_axil_rvalid && s_axil_awvalid && s_axil_wvalid;
-    wire start_read  = !busy && !s_axil_bvalid && !s_axil_rvalid && !start_write && s_axil_arvalid;
+    wire idle        = !busy && !draining && !s_axil_bvalid && !s_axil_rvalid;
+    wire start_write = idle && s_axil_awvalid && s_axil_wvalid;
+    wire start_read  = idle && !start_write && s_axil_arvalid;
 
     assign s_axil_awready = start_write;
     assign s_axil_wready  = start_write;
@@ -93,7 +96,9 @@ module bsp_axil_drp #(
         end else if (busy) begin
             timer <= timer + 1'b1;
             if (drp_rdy || timer == $bits(timer)'(TIMEOUT - 1)) begin
-                busy <= 1'b0;
+                busy     <= 1'b0;
+                draining <= !drp_rdy;
+                timer    <= '0;
                 if (is_write) begin
                     s_axil_bvalid <= 1'b1;
                     s_axil_bresp  <= drp_rdy ? OKAY : SLVERR;
@@ -103,10 +108,14 @@ module bsp_axil_drp #(
                     s_axil_rdata  <= {16'd0, drp_do};
                 end
             end
+        end else if (draining) begin
+            timer <= timer + 1'b1;
+            if (drp_rdy || timer == $bits(timer)'(TIMEOUT - 1)) draining <= 1'b0;
         end
 
         if (rst) begin
             busy          <= 1'b0;
+            draining      <= 1'b0;
             drp_en        <= 1'b0;
             drp_we        <= 1'b0;
             s_axil_bvalid <= 1'b0;
