@@ -13,33 +13,17 @@ Needs Python 3 with Tk (Debian/Ubuntu: python3-tk) and libas02dma (`make -C sw/a
 from __future__ import annotations
 
 import argparse
-import os
 import sys
-import time
 import tkinter as tk
 from pathlib import Path
 from tkinter import ttk
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "as02dma" / "python"))
 
-from as02dma import As02Error, Card
+from as02dma import As02Error, Card, dma_throughput
 
 REFRESH_MS = 1000
 TEMP_LIMIT_C = 85.0
-
-
-def dma_throughput(card: Card, length: int, rounds: int) -> tuple[float, float, bool]:
-    """(host-to-card MB/s, card-to-host MB/s, data verified) for `rounds` transfers of `length` bytes."""
-    data = os.urandom(length)
-    t0 = time.perf_counter()
-    for _ in range(rounds):
-        card.dma_write(0, data)
-    t1 = time.perf_counter()
-    for _ in range(rounds):
-        back = card.dma_read(0, length)
-    t2 = time.perf_counter()
-    total = length * rounds / 1e6
-    return total / (t1 - t0), total / (t2 - t1), back == data
 
 
 class App(ttk.Frame):

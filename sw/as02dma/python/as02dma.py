@@ -16,6 +16,7 @@ from __future__ import annotations
 import ctypes
 import errno
 import os
+import time
 from dataclasses import dataclass
 from pathlib import Path
 from typing import TYPE_CHECKING
@@ -158,3 +159,17 @@ class Card:
         buf = ctypes.create_string_buffer(length)
         self._check(self._lib_ref.as02_dma_read(self._handle(), addr, buf, length))
         return buf.raw
+
+
+def dma_throughput(card: Card, length: int, rounds: int) -> tuple[float, float, bool]:
+    """(host-to-card MB/s, card-to-host MB/s, data verified) for `rounds` transfers of `length` bytes."""
+    data = os.urandom(length)
+    t0 = time.perf_counter()
+    for _ in range(rounds):
+        card.dma_write(0, data)
+    t1 = time.perf_counter()
+    for _ in range(rounds):
+        back = card.dma_read(0, length)
+    t2 = time.perf_counter()
+    total = length * rounds / 1e6
+    return total / (t1 - t0), total / (t2 - t1), back == data

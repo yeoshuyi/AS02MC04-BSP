@@ -69,7 +69,8 @@ make new-project NAME=my_design DIR=~/work FLOW=bd    # or FLOW=rtl for a System
 
 **5. Use it over PCIe.** With [`examples/pcie_dma`](examples/pcie_dma) loaded and the card in a slot,
 [`sw/as02dma`](sw/as02dma) drives it from userspace through VFIO (no kernel module), and
-[`sw/as02gui`](sw/as02gui) is a small desktop GUI on top of it.
+[`sw/as02gui`](sw/as02gui) is a small desktop GUI on top of it; [`sw/as02web`](sw/as02web) serves the
+same controls to a browser for machines without a display.
 
 ```bash
 make -C sw/as02dma && sw/as02dma/build/as02dma test    # after binding the card to vfio-pci
@@ -80,7 +81,7 @@ make -C sw/as02dma && sw/as02dma/build/as02dma test    # after binding the card 
 ```bash
 make lint                    # Tcl syntax, generated files, links, SPDX headers, Verilator lint
 make sim                     # cocotb testbenches (needs the venv from docs/dependencies.md)
-make test-sw                 # host driver and GUI against a mock card
+make test-sw                 # host driver, GUI and web interface against a mock card
 ```
 
 ## Status
@@ -99,7 +100,7 @@ make test-sw                 # host driver and GUI against a mock card
 | Vivado board files (loaded and checked in Vivado 2025.1) | ✅ |
 | New-project script for the Vivado GUI (RTL or block design) | ✅ |
 | Kernel-bypass PCIe DMA driver (VFIO, `sw/as02dma`; tested against a mock card) | 🚧 |
-| PCIe card GUI (`sw/as02gui`: identity, SYSMON, LEDs, DMA test) | 🚧 |
+| PCIe card GUI (`sw/as02gui`) and web interface (`sw/as02web`): identity, SYSMON, LEDs, DMA test | 🚧 |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
 Track progress in the [roadmap issues](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Aroadmap).
@@ -147,7 +148,8 @@ lib/rtl/                  reusable SystemVerilog modules
 lib/tb/                   cocotb testbenches for lib/rtl
 sw/as02dma/               kernel-bypass (VFIO) driver and tool for the PCIe example
 sw/as02gui/               desktop GUI for the PCIe example
-sw/tests/                 tests of the Python binding, tool and GUI against the mock card
+sw/as02web/               browser interface for the PCIe example
+sw/tests/                 tests of the Python binding, tool, GUI and web interface (mock card)
 scripts/                  Vivado Tcl build, program and flash flows, helpers
 tests/                    non-destructive hardware tests and Python tests
 docs/                     guides, sources and hardware evidence
