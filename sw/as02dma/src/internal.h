@@ -18,6 +18,8 @@
 /* XDMA register map (AMD PG195), offsets in the DMA BAR. */
 #define XDMA_H2C_CHANNEL   0x0000u
 #define XDMA_C2H_CHANNEL   0x1000u
+#define XDMA_IRQ_BLOCK     0x2000u
+#define XDMA_CONFIG_BLOCK  0x3000u
 #define XDMA_H2C_SGDMA     0x4000u
 #define XDMA_C2H_SGDMA     0x5000u
 
@@ -83,6 +85,7 @@ struct as02_dev {
     size_t dma_map_bytes;    /* length of the dma_mem mapping (AS02_DMA_BYTES, or a whole hugepage) */
 
     uint32_t user_bar_bytes;
+    uint32_t dma_bar_bytes;
     unsigned poll_timeout_us;
     bool engine_stuck;       /* an engine ignored a stop; the DMA memory may still be written */
 };

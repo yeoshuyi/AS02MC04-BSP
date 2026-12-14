@@ -71,6 +71,18 @@ int as02_read32(as02_dev *dev, uint32_t addr, uint32_t *value)
     return 0;
 }
 
+int as02_read_engine32(as02_dev *dev, uint32_t addr, uint32_t *value)
+{
+    if (addr % 4 || dev->dma_bar_bytes < 4 || addr > dev->dma_bar_bytes - 4) {
+        return -EINVAL;
+    }
+    if (addr < XDMA_IRQ_BLOCK && (addr & 0xFFu) == XDMA_CH_STATUS_RC) {
+        return -EPERM;
+    }
+    *value = dev->ops->dma_read(dev, addr);
+    return 0;
+}
+
 int as02_write32(as02_dev *dev, uint32_t addr, uint32_t value)
 {
     if (addr % 4 || dev->user_bar_bytes < 4 || addr > dev->user_bar_bytes - 4) {

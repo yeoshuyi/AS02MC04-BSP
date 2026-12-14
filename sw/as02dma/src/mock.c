@@ -48,6 +48,15 @@ static uint32_t mock_user_read(as02_dev *dev, uint32_t addr)
     case AS02_SYSMON_BASE + 4 * 0x01: return 18568;
     case AS02_SYSMON_BASE + 4 * 0x02: return 39322;
     case AS02_SYSMON_BASE + 4 * 0x06: return 18568;
+    // Peak and minimum registers, codes recorded from a real card.
+    case AS02_SYSMON_BASE + 4 * 0x20: return 0x9D58;
+    case AS02_SYSMON_BASE + 4 * 0x21: return 0x49B2;
+    case AS02_SYSMON_BASE + 4 * 0x22: return 0x9AEF;
+    case AS02_SYSMON_BASE + 4 * 0x23: return 0x49B7;
+    case AS02_SYSMON_BASE + 4 * 0x24: return 0x9A06;
+    case AS02_SYSMON_BASE + 4 * 0x25: return 0x4806;
+    case AS02_SYSMON_BASE + 4 * 0x26: return 0x99B1;
+    case AS02_SYSMON_BASE + 4 * 0x27: return 0x4810;
     default:
         // Other register and SYSMON addresses read as zero; beyond them the demux answers DECERR.
         return addr < AS02_SYSMON_BASE + 0x400 ? 0 : 0xFFFFFFFF;
@@ -194,9 +203,16 @@ static int open_mock(as02_dev **out, int paged)
     dev->dma_mem = mem;
     dev->dma_map_bytes = AS02_DMA_BYTES;
     dev->user_bar_bytes = MOCK_USER_BAR_BYTES;
+    dev->dma_bar_bytes = MOCK_DMA_BAR_BYTES;
     dev->iova_base = MOCK_IOVA_BASE;
-    m->dma[XDMA_H2C_CHANNEL / 4] = XDMA_ID_VALUE | 0x00000006u;
-    m->dma[XDMA_C2H_CHANNEL / 4] = XDMA_ID_VALUE | 0x00010006u;
+    // Identifier and config registers as read from a real card (pcie_dma, XDMA 4.2).
+    for (uint32_t block = 0; block <= 6; block++) {
+        m->dma[block * 0x1000u / 4] = XDMA_ID_VALUE | block << 16 | 0x06u;
+    }
+    m->dma[(XDMA_CONFIG_BLOCK + 0x08) / 4] = 1;        // max payload 256 B
+    m->dma[(XDMA_CONFIG_BLOCK + 0x0C) / 4] = 2;        // max read request 512 B
+    m->dma[(XDMA_CONFIG_BLOCK + 0x10) / 4] = 0x1234;   // system ID
+    m->dma[(XDMA_CONFIG_BLOCK + 0x18) / 4] = 2;        // 256-bit data path
     if (paged) {
         // Pages in reverse bus order, so any transfer that assumes contiguity lands in the wrong place.
         const size_t pages = AS02_DMA_BYTES / AS02_PAGE_SIZE;

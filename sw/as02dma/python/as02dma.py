@@ -64,6 +64,7 @@ def _load() -> ctypes.CDLL:
         "as02_name": (ctypes.c_char_p, [ctypes.c_void_p]),
         "as02_read32": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32)]),
         "as02_write32": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_uint32, ctypes.c_uint32]),
+        "as02_read_engine32": (ctypes.c_int, [ctypes.c_void_p, ctypes.c_uint32, ctypes.POINTER(ctypes.c_uint32)]),
         "as02_read_sysmon": (ctypes.c_int, [ctypes.c_void_p, ctypes.POINTER(_Sysmon)]),
         "as02_check_identity": (ctypes.c_int, [ctypes.c_void_p]),
         "as02_dma_write": (ctypes.c_long, [ctypes.c_void_p, ctypes.c_uint64, ctypes.c_void_p, ctypes.c_size_t]),
@@ -83,6 +84,7 @@ class Card:
     REG_ID, REG_VERSION, REG_EXAMPLE, REG_SCRATCH, REG_LED, REG_STATUS, REG_CYCLES = 0x00, 0x04, 0x08, 0x0C, 0x10, 0x14, 0x18
     ID, EXAMPLE_PDMA = 0x41533032, 0x50444D41
     MEMORY_BYTES = 512 * 1024
+    SYSMON_BASE = 0x1000   # SYSMONE4 DRP register n at SYSMON_BASE + 4 * n
 
     _lib: ctypes.CDLL | None = None
 
@@ -142,6 +144,12 @@ class Card:
 
     def write32(self, addr: int, value: int) -> None:
         self._check(self._lib_ref.as02_write32(self._handle(), self._addr32(addr), value & 0xFFFFFFFF))
+
+    def read_engine32(self, addr: int) -> int:
+        """A DMA engine (XDMA BAR) register; the read-to-clear channel status registers raise EPERM."""
+        value = ctypes.c_uint32()
+        self._check(self._lib_ref.as02_read_engine32(self._handle(), self._addr32(addr), ctypes.byref(value)))
+        return value.value
 
     def identity_ok(self) -> bool:
         return self._lib_ref.as02_check_identity(self._handle()) == 0

@@ -121,6 +121,27 @@ static void test_late_start(as02_dev *dev)
     as02_mock_fault(dev, MOCK_OK);
 }
 
+// Expected values are the registers of a real card (pcie_dma, XDMA 4.2) read over PCIe.
+static void test_engine_registers(as02_dev *dev)
+{
+    uint32_t v = 0;
+    CHECK(as02_read_engine32(dev, 0x0000, &v) == 0 && v == 0x1FC00006);   // H2C channel identifier
+    CHECK(as02_read_engine32(dev, 0x1000, &v) == 0 && v == 0x1FC10006);   // C2H channel identifier
+    CHECK(as02_read_engine32(dev, 0x3000, &v) == 0 && v == 0x1FC30006);   // config block identifier
+    CHECK(as02_read_engine32(dev, 0x3008, &v) == 0 && v == 1);            // max payload 256 B
+    CHECK(as02_read_engine32(dev, 0x300C, &v) == 0 && v == 2);            // max read request 512 B
+    CHECK(as02_read_engine32(dev, 0x6000, &v) == 0 && v == 0x1FC60006);   // SGDMA common identifier
+    CHECK(as02_read_engine32(dev, 2, &v) == -EINVAL);
+    CHECK(as02_read_engine32(dev, 0x10000, &v) == -EINVAL);
+    CHECK(as02_read_engine32(dev, 0xFFFFFFFC, &v) == -EINVAL);
+    // The read-to-clear status registers would lose a running transfer's status: refused.
+    CHECK(as02_read_engine32(dev, 0x0044, &v) == -EPERM);
+    CHECK(as02_read_engine32(dev, 0x1044, &v) == -EPERM);
+    CHECK(as02_read_engine32(dev, 0x0144, &v) == -EPERM);   // channel 1, if the core had one
+    CHECK(as02_read_engine32(dev, 0x2044, &v) == 0);        // IRQ block: not a channel status register
+    CHECK(as02_read_engine32(dev, 0xFFFC, &v) == 0);        // last word of the BAR
+}
+
 static void run(const char *what, int (*open_fn)(as02_dev **))
 {
     as02_dev *dev = NULL;
@@ -131,6 +152,7 @@ static void run(const char *what, int (*open_fn)(as02_dev **))
     }
     int before = failures;
     test_registers(dev);
+    test_engine_registers(dev);
     test_dma(dev);
     test_late_start(dev);
     test_timeout(dev);

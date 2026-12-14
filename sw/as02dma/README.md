@@ -74,6 +74,8 @@ only on a test machine.
 - If a transfer doesn't finish in time, the library clears the run bit and waits for the engine to go idle
   before returning `-ETIMEDOUT`, so nothing can land in the buffer afterwards. If the engine won't stop,
   it returns `-EIO` and refuses all further DMA on that handle; reload the bitstream before trying again.
+- `as02_read_engine32` reads any XDMA register for diagnostics, except the channel status registers that
+  clear on read (offset 0x44): reading those would lose the status of a running transfer.
 - There are no interrupts. Polling keeps the driver small, and a busy-wait costs nothing extra for a
   self-test or a benchmark.
 

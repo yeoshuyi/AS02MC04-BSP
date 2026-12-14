@@ -217,6 +217,7 @@ static int map_bars(struct vfio *v, as02_dev *dev)
         return -ENODEV;
     }
     dev->user_bar_bytes = (uint32_t)v->bar_size[0];
+    dev->dma_bar_bytes = (uint32_t)v->bar_size[1];
     return 0;
 }
 
