@@ -115,6 +115,13 @@ X0Y7, the top channel of quad 225, so the IP needs lane order `Top`. With the de
 reversed. PCIe lane reversal then usually gives a degraded width or no link. Some hosts' slots or risers also
 carry only x4. Check with `lspci -vv` (`LnkSta`).
 
+### BAR reads return 0xFFFFFFFF although the link is up
+*Observed.* The card enumerates and `lspci` shows its BARs, but every BAR read returns all ones. Check the
+memory window of the root port above the card: `setpci -s <root port> MEMORY_BASE MEMORY_LIMIT`. A base
+above the limit (for example `fff0` and `0000`) means the window is closed and the root port does not
+forward the reads. Write back the window the kernel assigned, which `lspci -vv` on the root port shows as
+"Memory behind bridge". [pcie_bringup.md](pcie_bringup.md) has the full diagnosis.
+
 ### "BUFG_GT I pin should not be driven by another BUFG_GT" (DRC REQP-1849)
 *Observed.* The XDMA core buffers `sys_clk` with its own BUFG_GT. Connect `IBUFDS_GTE4.ODIV2` straight to
 `sys_clk`, without a BUFG_GT of your own.

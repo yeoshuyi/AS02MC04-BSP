@@ -87,8 +87,9 @@ only on a test machine.
 ## Status
 
 The library and tool are tested against the mock card, in CI as well, including with AddressSanitizer
-and UBSan. They have not run against the real card yet, because our board sits on a riser without a PCIe
-reference clock. `as02dma test` is the hardware check for when it is in a slot. The kernel-driver route
+and UBSan. On the real card, in a KVM guest in VFIO no-IOMMU mode, `as02dma test` passes and `as02dma
+bench` measures 2.6 GB/s host to card and 2.3 GB/s card to host over an 8 GT/s x4 link
+([log](../../docs/evidence/pcie_host_dma.log)). The kernel-driver route
 ([dma_ip_drivers] with [`scripts/pcie_dma_test.py`](../../scripts/pcie_dma_test.py)) remains as an
 alternative.
 
