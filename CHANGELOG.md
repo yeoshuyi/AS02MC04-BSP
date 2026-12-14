@@ -31,6 +31,8 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
   attribution.
 
 ### Fixed
+- I2C reader: a device holding SCL low no longer hangs it. After 25 ms (`STRETCH_US`) it releases the bus,
+  sets STATUS bit 3 and sends a STOP before the next transaction on that bus.
 - `tests/clocks` accepts a spread-spectrum PCIe reference clock (PCIe CEM: 100 MHz ±300 ppm, down-spread up
   to 0.5 %); a host slot reading 99.769 MHz used to fail.
 - `sw/as02dma`: a DMA timeout now waits for the engine to stop before returning, and refuses further DMA

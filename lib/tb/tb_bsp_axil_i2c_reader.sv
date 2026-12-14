@@ -2,7 +2,7 @@
 // Copyright (c) 2026 AS02MC04-BSP contributors
 //
 // Testbench wrapper: two open-drain I2C buses, each the wired AND of the reader, a target model
-// (dev_*_o) and a clock-stretch input.
+// (dev_*_o) and a clock-stretch input. The stretch timeout is shortened to 50 us so tests can hit it.
 
 `default_nettype none
 
@@ -46,7 +46,7 @@ module tb_bsp_axil_i2c_reader (
     assign scl1 = !scl_drive_low[1] && dev1_scl_o;
     assign sda1 = !sda_drive_low[1] && dev1_sda_o;
 
-    bsp_axil_i2c_reader #(.BUSES(2), .CLK_HZ(100_000_000), .I2C_HZ(1_000_000)) dut (
+    bsp_axil_i2c_reader #(.BUSES(2), .CLK_HZ(100_000_000), .I2C_HZ(1_000_000), .STRETCH_US(50)) dut (
         .clk(clk), .rst(rst),
         .s_axil_awaddr(s_axil_awaddr), .s_axil_awvalid(s_axil_awvalid), .s_axil_awready(s_axil_awready),
         .s_axil_wdata(s_axil_wdata), .s_axil_wstrb(s_axil_wstrb), .s_axil_wvalid(s_axil_wvalid),

@@ -33,7 +33,8 @@ proc check {name ok detail} {
 proc rd {addr} { return [lindex [bsp::axi::read $addr] 0] }
 proc wr {addr value} { bsp::axi::write $addr [list $value] }
 
-# One I2C read transaction; returns {status bytes}. status bit 2 = no acknowledge.
+# One I2C read transaction; returns {status bytes}. status bit 2 = no acknowledge, bit 3 = clock-stretch
+# timeout; either means the transaction was abandoned and there is no data.
 proc i2c_read {bus device address length addr_bytes} {
     wr [expr {$::I2C + 0x08}] $device
     wr [expr {$::I2C + 0x0C}] $address
@@ -45,7 +46,7 @@ proc i2c_read {bus device address length addr_bytes} {
         after 5
     }
     set bytes {}
-    if {!($status & 4)} {
+    if {!($status & 0xC)} {
         foreach w [bsp::axi::read [expr {$::I2C + 0x400}] [expr {($length + 3) / 4}]] {
             for {set b 0} {$b < 4} {incr b} { lappend bytes [expr {($w >> (8 * $b)) & 0xFF}] }
         }
@@ -82,7 +83,7 @@ switch $mode {
             set found {}
             for {set a 0x08} {$a < 0x78} {incr a} {
                 lassign [i2c_read $bus $a 0 1 0] status
-                if {!($status & 4)} { lappend found [format 0x%02x $a] }
+                if {!($status & 0xC)} { lappend found [format 0x%02x $a] }
             }
             check "[dict get $BUS_NAMES $bus] scan" [expr {[llength $found] > 0}] "devices: $found"
             foreach a $found {
@@ -106,7 +107,7 @@ switch $mode {
         foreach port {0 1} {
             set present [expr {!(($sideband >> $port) & 1)}]
             lassign [i2c_read [expr {2 + $port}] 0x50 0 128 1] status data
-            set answered [expr {!($status & 4)}]
+            set answered [expr {!($status & 0xC)}]
             set detail [expr {$present ? "module present, vendor \"[printable [lrange $data 20 35]]\"" : "cage empty"}]
             check "SFP$port module EEPROM answers only if present" [expr {$answered == $present}] $detail
         }

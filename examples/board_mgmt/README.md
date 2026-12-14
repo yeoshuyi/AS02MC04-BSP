@@ -21,7 +21,7 @@ Three board management functions, all driven from Vivado over JTAG:
 |---|---|
 | [`bsp_axi4_ram`](../../lib/rtl/bsp_axi4_ram.sv) | AXI4 RAM slave, `RAM_STYLE` "block" or "ultra" |
 | [`bsp_axil_demux`](../../lib/rtl/bsp_axil_demux.sv) | AXI4-Lite 1-to-N address decoder, DECERR outside the windows |
-| [`bsp_axil_i2c_reader`](../../lib/rtl/bsp_axil_i2c_reader.sv) / [`bsp_i2c_master`](../../lib/rtl/bsp_i2c_master.sv) | I2C reads of up to 256 bytes, 0–2 pointer bytes, clock stretching; register map in the file header |
+| [`bsp_axil_i2c_reader`](../../lib/rtl/bsp_axil_i2c_reader.sv) / [`bsp_i2c_master`](../../lib/rtl/bsp_i2c_master.sv) | I2C reads of up to 256 bytes, 0–2 pointer bytes, clock stretching with a 25 ms timeout; register map in the file header |
 | [`bsp_axil_drp`](../../lib/rtl/bsp_axil_drp.sv) | AXI4-Lite to DRP, with a timeout (SLVERR) |
 | [`board_mgmt_regs`](rtl/board_mgmt_regs.sv) | ID, scratch, LEDs, SFP sideband status |
 
