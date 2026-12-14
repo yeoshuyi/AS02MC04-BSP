@@ -25,6 +25,13 @@ namespace eval bsp {
 
     proc log {msg} { puts "BSP: $msg" }
 
+    # 1 if value lies within nominal + [lo_ppm, hi_ppm]. Scaled up rather than divided, so the edges
+    # are exact for whole-Hz values. Plain Tcl, usable outside Vivado.
+    proc freq_in_window {value nominal lo_ppm hi_ppm} {
+        set v [expr {double($value) * 1e6}]
+        return [expr {$v >= $nominal * (1e6 + $lo_ppm) && $v <= $nominal * (1e6 + $hi_ppm)}]
+    }
+
     proc die {msg} {
         puts "BSP-ERROR: $msg"
         exit 2

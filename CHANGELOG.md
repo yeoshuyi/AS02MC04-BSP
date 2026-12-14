@@ -31,6 +31,8 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
   attribution.
 
 ### Fixed
+- `tests/clocks` accepts a spread-spectrum PCIe reference clock (PCIe CEM: 100 MHz ±300 ppm, down-spread up
+  to 0.5 %); a host slot reading 99.769 MHz used to fail.
 - `sw/as02dma`: a DMA timeout now waits for the engine to stop before returning, and refuses further DMA
   if it will not; the BAR bounds check no longer wraps for addresses near 4 GiB.
 - Vivado scratch and router debug files stay in each example's `build/` directory instead of the source tree.
