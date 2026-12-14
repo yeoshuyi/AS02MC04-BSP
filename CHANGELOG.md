@@ -31,6 +31,8 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
   attribution.
 
 ### Fixed
+- `bsp_axil_drp`: after a timeout, new accesses wait for the late DRDY (or a second timeout), so it can no
+  longer complete the next access with stale data.
 - I2C reader: a device holding SCL low no longer hangs it. After 25 ms (`STRETCH_US`) it releases the bus,
   sets STATUS bit 3 and sends a STOP before the next transaction on that bus.
 - `tests/clocks` accepts a spread-spectrum PCIe reference clock (PCIe CEM: 100 MHz ±300 ppm, down-spread up
