@@ -1,0 +1,111 @@
+# make -C tests <target>, 2026-12-14, card in a host slot (PCIE_REFCLK=1), from main after #46/#48/#49
+
+$ make -C tests clocks
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: ID                     0x41533032
+INFO: BUILD (USR_ACCESS)     0x7634ad43
+INFO: clk_100m (vs host)          100000107 Hz  expected 100000000  error +1 ppm (allowed -1480..+1480)  ok
+INFO: sfp_refclk                  156249184 Hz  expected 156250000  error -5 ppm (allowed -1000..+1000)  ok
+INFO: pcie_refclk                  99768785 Hz  expected 100000000  error -2312 ppm (allowed -6300..+1300)  ok
+INFO: GPIO_IN                btn_reset=1 pcie_perst_n=1 sfp_mod_abs=10 sfp_los=10 sfp_tx_fault=10
+INFO: VCCO bank 86           raw=0x8c6a  3.287 V (HD, 6 V full scale)
+INFO: VCCO bank 87           raw=0x8c29  3.281 V (HD, 6 V full scale)
+INFO: Temperature            26.2 C
+PASS: clocks
+
+$ make -C tests ibert
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: === line rate 10.3125 Gb/s ===
+INFO: QPLL0      LOCKED
+INFO: SFP0       error injection -> 1 error(s) counted
+INFO: SFP1       error injection -> 1 error(s) counted
+INFO: SFP0       X0Y15  status=10.312 Gbps  bits=1.048e+12 errors=0 BER<9.55e-13  ok
+INFO: SFP1       X0Y14  status=10.312 Gbps  bits=1.048e+12 errors=0 BER<9.54e-13  ok
+INFO: === line rate 25.0 Gb/s ===
+INFO: QPLL0      LOCKED
+INFO: SFP0       error injection -> 1 error(s) counted
+INFO: SFP1       error injection -> 1 error(s) counted
+INFO: SFP0       X0Y15  status=24.999 Gbps  bits=1.018e+12 errors=0 BER<9.82e-13  ok
+INFO: SFP1       X0Y14  status=25.000 Gbps  bits=1.020e+12 errors=0 BER<9.80e-13  ok
+INFO: Temperature 29.2 C
+PASS: ibert
+
+$ make -C tests jtag_axi
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: single write/read                  ok
+INFO: burst write, single reads (order)  ok
+INFO: burst read (order)                 ok
+INFO: burst across 4 KiB boundary        ok
+INFO: memtest 64 KiB random              ok
+INFO: memtest throughput                 1.2 s for 64 KiB write + read (108.0 KiB/s)
+INFO: alias at +64 KiB                   ok
+PASS: jtag_axi
+
+$ make -C tests eth10g
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: register block identity                  ok
+INFO: QPLL0 lock, reset done                   ok  STATUS=0x0002a337
+INFO: block lock SFP0 / SFP1                   ok  lock=11
+INFO: SFP0 60-byte frames                      ok  tx=42699117 ok=42699117 bad=0 seq=0 (~9.56 Gb/s of frames)
+INFO: SFP1 60-byte frames                      ok  tx=42699117 ok=42699117 bad=0 seq=0 (~9.56 Gb/s of frames)
+INFO: SFP0 61-byte frames                      ok  tx=42705514 ok=42705514 bad=0 seq=0 (~9.68 Gb/s of frames)
+INFO: SFP1 61-byte frames                      ok  tx=42705514 ok=42705514 bad=0 seq=0 (~9.68 Gb/s of frames)
+INFO: SFP0 64-byte frames                      ok  tx=42706195 ok=42706195 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP1 64-byte frames                      ok  tx=42706195 ok=42706195 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP0 67-byte frames                      ok  tx=39134406 ok=39134406 bad=0 seq=0 (~9.50 Gb/s of frames)
+INFO: SFP1 67-byte frames                      ok  tx=39134406 ok=39134406 bad=0 seq=0 (~9.50 Gb/s of frames)
+INFO: SFP0 1514-byte frames                    ok  tx=2433236 ok=2433236 bad=0 seq=0 (~9.98 Gb/s of frames)
+INFO: SFP1 1514-byte frames                    ok  tx=2433236 ok=2433236 bad=0 seq=0 (~9.98 Gb/s of frames)
+INFO: SFP0 9000-byte frames                    ok  tx=416314 ok=416314 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP1 9000-byte frames                    ok  tx=416314 ok=416314 bad=0 seq=0 (~10.02 Gb/s of frames)
+INFO: SFP0 inverted RX polarity rejected       ok  tx=815361 ok=0 bad=815361
+INFO: SFP1 inverted RX polarity rejected       ok  tx=815361 ok=0 bad=815361
+PASS: eth10g
+
+$ make -C tests eth25g
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: register block identity                  ok
+INFO: QPLL0 lock, reset done                   ok  STATUS=0x0002a337
+INFO: block lock SFP0 / SFP1                   ok  lock=11
+INFO: SFP0 60-byte frames                      ok  tx=97815707 ok=97815707 bad=0 seq=0 (~21.91 Gb/s of frames)
+INFO: SFP1 60-byte frames                      ok  tx=97815707 ok=97815707 bad=0 seq=0 (~21.91 Gb/s of frames)
+INFO: SFP0 61-byte frames                      ok  tx=97832466 ok=97832466 bad=0 seq=0 (~22.18 Gb/s of frames)
+INFO: SFP1 61-byte frames                      ok  tx=97832466 ok=97832466 bad=0 seq=0 (~22.18 Gb/s of frames)
+INFO: SFP0 64-byte frames                      ok  tx=97857945 ok=97857945 bad=0 seq=0 (~22.96 Gb/s of frames)
+INFO: SFP1 64-byte frames                      ok  tx=97857945 ok=97857945 bad=0 seq=0 (~22.96 Gb/s of frames)
+INFO: SFP0 67-byte frames                      ok  tx=84406689 ok=84406689 bad=0 seq=0 (~20.48 Gb/s of frames)
+INFO: SFP1 67-byte frames                      ok  tx=84406689 ok=84406689 bad=0 seq=0 (~20.48 Gb/s of frames)
+INFO: SFP0 1514-byte frames                    ok  tx=6052558 ok=6052558 bad=0 seq=0 (~24.82 Gb/s of frames)
+INFO: SFP1 1514-byte frames                    ok  tx=6052558 ok=6052558 bad=0 seq=0 (~24.82 Gb/s of frames)
+INFO: SFP0 9000-byte frames                    ok  tx=1038931 ok=1038931 bad=0 seq=0 (~25.00 Gb/s of frames)
+INFO: SFP1 9000-byte frames                    ok  tx=1038931 ok=1038931 bad=0 seq=0 (~25.00 Gb/s of frames)
+INFO: SFP0 inverted RX polarity rejected       ok  tx=2024227 ok=0 bad=2024227
+INFO: SFP1 inverted RX polarity rejected       ok  tx=2024227 ok=0 bad=2024227
+PASS: eth25g
+
+$ make -C tests eeprom
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: register block identity                      ok
+INFO: local I2C scan                               ok  devices: 0x51
+INFO: local I2C EEPROM 0x51 read twice             ok  1-byte pointer, 256 bytes, sum 0xff00
+INFO: SMBus scan                                   ok  devices: 0x32 0x50 0x61 0x64
+INFO: SMBus EEPROM 0x50 read twice                 ok  1-byte pointer, 256 bytes, sum 0x3537
+INFO: SFP0 module EEPROM answers only if present   ok  module present, vendor "OEM             "
+INFO: SFP1 module EEPROM answers only if present   ok  cage empty
+PASS: board_mgmt eeprom
+
+$ make -C tests mem
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: UltraRAM 512 KiB write/read, pattern 1       ok  errors=0 (9.2 s, 111 KiB/s both ways)
+INFO: UltraRAM 512 KiB write/read, pattern 2       ok  errors=0 (9.2 s, 111 KiB/s both ways)
+PASS: board_mgmt mem
+
+$ make -C tests sysmon
+BSP: target localhost:3121/xilinx_tcf/Digilent/D306F404ABCD  TCK=6000000 Hz  chain: xcku3p=0x04A63093
+INFO: temperature, AXI vs JTAG                     ok  25.3 C vs 23.7 C
+INFO: VCCINT, AXI vs JTAG                          ok  0.853 V vs 0.850 V
+INFO: VCCAUX, AXI vs JTAG                          ok  1.810 V vs 1.808 V
+INFO: VCCBRAM, AXI vs JTAG                         ok  0.853 V vs 0.853 V
+INFO: VCCO bank 86                                 ok  3.287 V (3.3 V expected)
+INFO: VCCO bank 87                                 ok  3.284 V (3.3 V expected)
+PASS: board_mgmt sysmon

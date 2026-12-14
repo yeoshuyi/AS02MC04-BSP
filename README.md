@@ -95,12 +95,13 @@ make test-sw                 # host driver, GUI and web interface against a mock
 | GTY IBERT on SFP lanes (10.3125 / 25.0 Gb/s, BER < 1e-12) | ✅ |
 | JTAG-to-AXI4 memory-mapped bridge example | ✅ |
 | 10G / 25G Ethernet example, own MAC + PCS (both cages, near-end loopback, zero frame loss) | ✅ |
-| PCIe DMA example (XDMA Gen3 x8; builds and simulates, host test pending) | 🚧 |
+| PCIe DMA example (XDMA, x8 capable; tested in a host at 8 GT/s x4, [bring-up notes](docs/pcie_bringup.md)) | ✅ |
 | I2C EEPROMs / SYSMON / 512 KiB UltraRAM over AXI (board_mgmt) | ✅ |
 | Vivado board files (loaded and checked in Vivado 2025.1) | ✅ |
 | New-project script for the Vivado GUI (RTL or block design) | ✅ |
-| Kernel-bypass PCIe DMA driver (VFIO, `sw/as02dma`; tested against a mock card) | 🚧 |
-| PCIe card GUI (`sw/as02gui`) and web interface (`sw/as02web`): identity, SYSMON, LEDs, DMA test | 🚧 |
+| Kernel-bypass PCIe DMA driver (VFIO, `sw/as02dma`; self-test passes on the card, 2.6 GB/s) | ✅ |
+| PCIe web interface (`sw/as02web`): identity, SYSMON, LEDs, DMA test, tested on the card | ✅ |
+| PCIe desktop GUI (`sw/as02gui`): same functions, tested against the mock card only | 🚧 |
 
 ✅ verified on hardware · 🚧 in progress · 📋 planned.
 Track progress in the [roadmap issues](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Aroadmap).
@@ -165,6 +166,7 @@ docs/                     guides, sources and hardware evidence
 | [design_guide.md](docs/design_guide.md) | Good design practice for the KU3P on this board, with measured experiments |
 | [pinout.md](docs/pinout.md) | Pin-by-pin cross-check and resolved conflicts |
 | [flashing.md](docs/flashing.md) | Backup, program, boot and restore the QSPI flash |
+| [pcie_bringup.md](docs/pcie_bringup.md) | Bringing up the PCIe example in a host: diagnosis, root cause, link width |
 | [troubleshooting.md](docs/troubleshooting.md) | Known problems and fixes |
 | [sources.md](docs/sources.md) | Community sources, licences and how each is used |
 | [ATTRIBUTION.md](ATTRIBUTION.md) | Credits for every project and article this BSP draws on |

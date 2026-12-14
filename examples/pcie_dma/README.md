@@ -51,7 +51,7 @@ The bitstream must be in the FPGA before the host enumerates the bus. There are 
 Then:
 
 ```bash
-lspci -d 10ee: -vv | grep -E "^[0-9a-f]|LnkSta:"     # expect: Speed 8GT/s, Width x8
+lspci -d 10ee: -vv | grep -E "^[0-9a-f]|LnkSta:"     # Speed 8GT/s; Width x4 in the host tried so far
 git clone https://github.com/Xilinx/dma_ip_drivers && cd dma_ip_drivers/XDMA/linux-kernel/xdma
 make && sudo insmod xdma.ko                         # creates /dev/xdma0_user, _h2c_0, _c2h_0, ...
 sudo scripts/pcie_dma_test.py                      # from this repository
@@ -74,9 +74,10 @@ It prints `PASS: pcie_dma` when every check passes.
 - **Throughput.** `bsp_axi4_ram` takes two cycles per read beat, so card-to-host DMA tops out near 4 GB/s
   (8 GB/s for writes). That is less than Gen3 x8 can carry (about 7.9 GB/s), but enough to verify the link. For
   full speed, replace the RAM with a pipelined memory or a streaming design.
-- **Not tested on hardware yet.** Our board sits on a powered riser with no PCIe reference clock, so the
-  link can't come up there. The build meets timing (WNS +0.493 ns, WHS +0.010 ns) and the AXI side is
-  covered by simulation; the host procedure above is the hardware test once the card is in a slot.
+- **Hardware result.** In an Intel Core i7-8700K host the link trains at 8 GT/s x4 and `as02dma test`
+  passes, at 2.6 GB/s host to card and 2.3 GB/s card to host. The x4 width matches what others report for
+  this card. [docs/pcie_bringup.md](../../docs/pcie_bringup.md) covers the bring-up, including a host
+  problem that made every BAR read return all ones.
 - **Interrupts.** No user interrupts are used (`usr_irq_req` is tied low). The driver's DMA completion
   interrupts work as usual.
 

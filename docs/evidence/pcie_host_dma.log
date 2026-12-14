@@ -1,0 +1,34 @@
+# pcie_dma in a host slot, 2026-12-14
+# Host: Intel Core i7-8700K, card in the CPU x16 slot (root port 00:01.0), Proxmox VE.
+# Card passed to a KVM guest with vfio-pci; guest uses VFIO no-IOMMU mode (no vIOMMU).
+# Link: 8 GT/s x4 (card capable of x8). Bitstream: examples/pcie_dma plus an ILA on the BAR0 path.
+
+$ lspci -nn -s 00:11.0   (guest)
+00:11.0 Memory controller [0580]: Xilinx Corporation Device [10ee:9038]
+
+$ sudo as02dma info
+device       0000:00:11.0 (no-IOMMU)
+id           0x41533032 (AS02)
+example      0x50444d41 (pcie_dma)
+version      1.0
+link         up, MSI off
+leds         0x0
+temperature  29.0 C
+vccint       0.848 V
+vccaux       1.810 V
+vccbram      0.849 V
+
+$ sudo as02dma test
+ok    identity (AS02 / pcie_dma)
+ok    scratch register
+ok    link up
+ok    SYSMON in range
+ok    DMA write and read back 512 KiB
+ok    unaligned and random-length DMA
+PASS: as02dma self-test on 0000:00:11.0 (no-IOMMU)
+
+$ sudo as02dma bench   (4 KiB pages, nr_hugepages=0)
+h2c  524288 bytes x 64: 2635.4 MB/s
+c2h  524288 bytes x 64: 2349.7 MB/s
+h2c  64 bytes x 1000: latency min 4.9 us, median 5.4 us, p99 18.4 us, max 29.4 us
+c2h  64 bytes x 1000: latency min 4.7 us, median 4.8 us, p99 9.1 us, max 25.3 us
