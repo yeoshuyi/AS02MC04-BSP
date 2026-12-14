@@ -24,6 +24,7 @@ BAD_PARAMETERS = [
     ("bsp_axil_drp", {"ADDR_W": 8}, "ADDR_W must be at least DRP_ADDR_W + 2"),
     ("bsp_axil_i2c_reader", {"BUSES": 17}, "BUSES must be 1 to 16"),
     ("bsp_i2c_master", {"CLK_HZ": 1_000_000, "I2C_HZ": 400_000}, "CLK_HZ must be at least 4 * I2C_HZ"),
+    ("bsp_i2c_master", {"STRETCH_US": 0}, "STRETCH_US must be at least 1"),
     ("bsp_freq_counter", {"GATE_CYCLES": 1}, "GATE_CYCLES must be at least 2"),
     ("bsp_crc32_word", {"DATA_W": 60}, "DATA_W must be a whole number of bytes"),
     ("bsp_baser_block_lock", {"BLOCKS": 3}, "BLOCKS must be 1, 2 or 4"),

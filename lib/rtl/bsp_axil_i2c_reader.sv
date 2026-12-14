@@ -8,7 +8,9 @@
 // With ADDR_BYTES = 0 it is a plain read from the current pointer. Register map (32-bit words):
 //   0x00 CONTROL  W   [0] go; [5:4] ADDR_BYTES (0..2); [11:8] bus number (< BUSES; a bus the
 //                     instance does not have ends at once with done and no acknowledge)
-//   0x04 STATUS   R   [0] busy, [1] done, [2] no acknowledge (the transaction was abandoned)
+//   0x04 STATUS   R   [0] busy, [1] done, [2] no acknowledge, [3] clock-stretch timeout: a target
+//                     held SCL low for longer than STRETCH_US (default 25 ms). Bits 2 and 3 mean the
+//                     transaction was abandoned.
 //   0x08 DEVICE   RW  [6:0] 7-bit device address
 //   0x0C ADDRESS  RW  [15:0] first byte address
 //   0x10 LENGTH   RW  [8:0] bytes to read, 1..256
@@ -20,7 +22,8 @@
 module bsp_axil_i2c_reader #(
     parameter int unsigned BUSES  = 1,
     parameter int unsigned CLK_HZ = 100_000_000,
-    parameter int unsigned I2C_HZ = 100_000
+    parameter int unsigned I2C_HZ = 100_000,
+    parameter int unsigned STRETCH_US = 25_000
 ) (
     input  wire               clk,
     input  wire               rst,
@@ -62,7 +65,7 @@ module bsp_axil_i2c_reader #(
     logic [8:0]       length;
     logic [1:0]       addr_bytes;
     logic [BUS_W-1:0] bus;
-    logic             busy, done, nack;
+    logic             busy, done, nack, timeout;
     logic             go;
     logic             bus_missing;   // the last go named a bus this instance does not have
 
@@ -111,7 +114,7 @@ module bsp_axil_i2c_reader #(
         if (s_axil_arvalid_d) begin
             s_axil_rvalid <= 1'b1;
             case (read_addr)
-                12'h004: s_axil_rdata <= {29'd0, nack, done, busy};
+                12'h004: s_axil_rdata <= {28'd0, timeout, nack, done, busy};
                 12'h008: s_axil_rdata <= {25'd0, device};
                 12'h00C: s_axil_rdata <= {16'd0, address};
                 12'h010: s_axil_rdata <= {23'd0, length};
@@ -134,15 +137,21 @@ module bsp_axil_i2c_reader #(
     end
 
     // ------------------------------------------------------------------ transaction sequencer
-    typedef enum logic [2:0] {S_IDLE, S_START, S_DEV_W, S_ADDR, S_RESTART, S_DEV_R, S_READ, S_STOP} state_t;
+    typedef enum logic [3:0] {
+        S_IDLE, S_RECOVER, S_START, S_DEV_W, S_ADDR, S_RESTART, S_DEV_R, S_READ, S_STOP
+    } state_t;
     state_t state;
 
     logic [1:0] op;
     logic [7:0] op_data;
     logic       op_ack, op_valid, op_ready;
     logic [7:0] res_data;
-    logic       res_ack, res_valid;
+    logic       res_ack, res_valid, res_timeout;
     logic       waiting;          // an operation was issued and its result is pending
+    // After a timeout the target was abandoned mid-byte. The next transaction on that bus starts with a
+    // STOP, which returns a target that has released SDA to its idle state. A target still driving SDA
+    // low would need a bus clear (UM10204 3.1.16), which this read-only engine does not do.
+    logic [BUSES-1:0] recover;  // per bus: send a STOP before the next transaction
     logic [1:0] addr_left;
     logic [8:0] count;            // bytes received
 
@@ -164,18 +173,31 @@ module bsp_axil_i2c_reader #(
     always_ff @(posedge clk) begin
         if (op_valid && op_ready) waiting <= 1'b1;
         if (go && bus_missing) begin
-            done <= 1'b1;
-            nack <= 1'b1;
+            done    <= 1'b1;
+            nack    <= 1'b1;
+            timeout <= 1'b0;
         end else if (go) begin
-            state     <= S_START;
+            state     <= recover[bus] ? S_RECOVER : S_START;
             busy      <= 1'b1;
             done      <= 1'b0;
             nack      <= 1'b0;
+            timeout   <= 1'b0;
             count     <= '0;
             addr_left <= addr_bytes;
+        end else if (res_valid && res_timeout) begin
+            waiting <= 1'b0;            // the master has already released the bus; no STOP possible
+            state   <= S_IDLE;
+            busy    <= 1'b0;
+            done    <= 1'b1;
+            timeout <= 1'b1;
+            recover[bus] <= 1'b1;
         end else if (res_valid) begin
             waiting <= 1'b0;
             case (state)
+                S_RECOVER: begin
+                    state   <= S_START;
+                    recover[bus] <= 1'b0;
+                end
                 S_START:   state <= addr_left != '0 ? S_DEV_W : S_DEV_R;
                 S_DEV_W:   state <= res_ack ? S_ADDR : S_STOP;
                 S_ADDR: begin
@@ -204,16 +226,18 @@ module bsp_axil_i2c_reader #(
             busy    <= 1'b0;
             done    <= 1'b0;
             nack    <= 1'b0;
+            timeout <= 1'b0;
+            recover <= '0;
         end
     end
 
     // ------------------------------------------------------------------ bus engine and bus select
     logic scl_low, sda_low;
 
-    bsp_i2c_master #(.CLK_HZ(CLK_HZ), .I2C_HZ(I2C_HZ)) master_i (
+    bsp_i2c_master #(.CLK_HZ(CLK_HZ), .I2C_HZ(I2C_HZ), .STRETCH_US(STRETCH_US)) master_i (
         .clk(clk), .rst(rst),
         .op(op), .op_data(op_data), .op_ack(op_ack), .op_valid(op_valid), .op_ready(op_ready),
-        .res_data(res_data), .res_ack(res_ack), .res_valid(res_valid),
+        .res_data(res_data), .res_ack(res_ack), .res_valid(res_valid), .res_timeout(res_timeout),
         .scl_i(scl_i[bus]), .sda_i(sda_i[bus]), .scl_drive_low(scl_low), .sda_drive_low(sda_low)
     );
 
