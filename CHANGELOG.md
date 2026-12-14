@@ -31,6 +31,8 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
   attribution.
 
 ### Fixed
+- `pcie_dma` enumerates as class 05/80/00 (other memory controller) instead of the XDMA default 07/00/01,
+  a 16450 serial port that the host's `8250_pci` driver would try to claim.
 - `bsp_axil_drp`: after a timeout, new accesses wait for the late DRDY (or a second timeout), so it can no
   longer complete the next access with stale data.
 - I2C reader: a device holding SCL low no longer hangs it. After 25 ms (`STRETCH_US`) it releases the bus,
