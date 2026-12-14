@@ -148,9 +148,10 @@ module bsp_axil_i2c_reader #(
     logic [7:0] res_data;
     logic       res_ack, res_valid, res_timeout;
     logic       waiting;          // an operation was issued and its result is pending
-    // After a timeout the target was abandoned mid-byte, and releasing SCL may clock it further. The
-    // next transaction starts with a STOP so every target on the bus is back in its idle state.
-    logic       recover;
+    // After a timeout the target was abandoned mid-byte. The next transaction on that bus starts with a
+    // STOP, which returns a target that has released SDA to its idle state. A target still driving SDA
+    // low would need a bus clear (UM10204 3.1.16), which this read-only engine does not do.
+    logic [BUSES-1:0] recover;  // per bus: send a STOP before the next transaction
     logic [1:0] addr_left;
     logic [8:0] count;            // bytes received
 
@@ -176,7 +177,7 @@ module bsp_axil_i2c_reader #(
             nack    <= 1'b1;
             timeout <= 1'b0;
         end else if (go) begin
-            state     <= recover ? S_RECOVER : S_START;
+            state     <= recover[bus] ? S_RECOVER : S_START;
             busy      <= 1'b1;
             done      <= 1'b0;
             nack      <= 1'b0;
@@ -189,13 +190,13 @@ module bsp_axil_i2c_reader #(
             busy    <= 1'b0;
             done    <= 1'b1;
             timeout <= 1'b1;
-            recover <= 1'b1;
+            recover[bus] <= 1'b1;
         end else if (res_valid) begin
             waiting <= 1'b0;
             case (state)
                 S_RECOVER: begin
                     state   <= S_START;
-                    recover <= 1'b0;
+                    recover[bus] <= 1'b0;
                 end
                 S_START:   state <= addr_left != '0 ? S_DEV_W : S_DEV_R;
                 S_DEV_W:   state <= res_ack ? S_ADDR : S_STOP;
@@ -226,7 +227,7 @@ module bsp_axil_i2c_reader #(
             done    <= 1'b0;
             nack    <= 1'b0;
             timeout <= 1'b0;
-            recover <= 1'b0;
+            recover <= '0;
         end
     end
 

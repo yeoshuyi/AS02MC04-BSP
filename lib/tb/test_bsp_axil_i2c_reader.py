@@ -178,6 +178,28 @@ async def stuck_clock_times_out(dut):
     assert data == tb.eeprom_data[0x80:0x88]
 
 
+@cocotb.test(timeout_time=5, timeout_unit="ms")
+async def recovery_stays_with_the_bus_that_timed_out(dut):
+    """A transaction on another bus in between must not use up the recovery STOP of the stuck bus."""
+    tb = Tb(dut)
+    await tb.reset()
+
+    async def hold_scl() -> None:
+        for _ in range(5):
+            await FallingEdge(dut.scl0)
+        dut.stretch0.value = 1
+
+    cocotb.start_soon(hold_scl())
+    _, status = await tb.read_device(0, EEPROM_ADDR, 0x80, 8, addr_bytes=2)
+    assert status == 0b1010, f"STATUS={status:#x}"
+    dut.stretch0.value = 0
+    data, status = await tb.read_device(1, EEPROM_ADDR, 0x10, 4, addr_bytes=1)
+    assert status == 0b010 and data == tb.sfp_data[0x10:0x14]
+    data, status = await tb.read_device(0, EEPROM_ADDR, 0x80, 8, addr_bytes=2)
+    assert status == 0b010, f"bus 0 after a read on bus 1: STATUS={status:#x}"
+    assert data == tb.eeprom_data[0x80:0x88]
+
+
 def test_bsp_axil_i2c_reader() -> None:
     sys.path.insert(0, str(Path(__file__).parent))
     from sim_runner import ROOT, run
