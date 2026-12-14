@@ -6,9 +6,10 @@
     sw/as02web/as02web.py --mock                          # in-memory model of the card, http://127.0.0.1:8402
     sudo sw/as02web/as02web.py --host 100.64.0.1          # first card bound to vfio-pci, on a VPN address
 
-Same functions as the desktop GUI (sw/as02gui): identity and link, live temperature and supplies, the four
-user LEDs, a DMA throughput test and the Ethernet ports. It also shows the PCI details, BAR addresses, a memory map, the design
-registers and the DMA engine registers. Only the Python standard library and libas02dma are needed.
+Identity and link, live temperature and supplies, the four user LEDs and a DMA throughput test, as in the
+desktop GUI (sw/as02gui). It also shows the PCI details, BAR addresses, a memory map, the design registers
+and the DMA engine registers, and tests the Ethernet ports of pcie_dma 1.1. Only the Python standard
+library and libas02dma are needed.
 """
 from __future__ import annotations
 
@@ -532,13 +533,13 @@ def make_server(card: Card, host: str, port: int, token: str, sysfs: Path = SYSF
     class Handler(BaseHTTPRequestHandler):
         timeout = 10  # seconds; a client that never finishes its request cannot hold a thread
         def do_GET(self) -> None:
+            reads = {"/api/status": api.status, "/api/telemetry": api.telemetry, "/api/ethernet": api.ethernet_status}
             path = urlsplit(self.path).path
             if not self._authorised():
                 self._json(HTTPStatus.FORBIDDEN, {"error": "missing or wrong token"})
             elif path == "/":
                 self._send(HTTPStatus.OK, "text/html; charset=utf-8", PAGE.encode())
-            elif path in ("/api/status", "/api/telemetry", "/api/ethernet"):
-                reads = {"/api/status": api.status, "/api/telemetry": api.telemetry, "/api/ethernet": api.ethernet_status}
+            elif path in reads:
                 try:
                     self._json(HTTPStatus.OK, reads[path]())
                 except (As02Error, OSError, ValueError) as e:

@@ -31,6 +31,8 @@ PORTS = 2
 FRAME_LEN_MIN, FRAME_LEN_MAX = 60, 9000
 # Bytes on the wire besides the frame: FCS, preamble with start delimiter, minimum inter-frame gap.
 WIRE_OVERHEAD = 4 + 8 + 12
+ETH_HEADER = 14   # bytes of a frame that the MTU does not count
+NIC_ERRORS = ("rx_crc_errors", "rx_errors", "rx_length_errors", "rx_over_errors", "rx_fifo_errors", "rx_frame_errors")
 
 REG_CTRL, REG_FRAME_LEN, REG_STATUS = 0x10, 0x14, 0x18
 REG_TX_FRAMES, REG_RX_OK, REG_RX_BAD, REG_RX_SEQ_ERR = 0x20, 0x24, 0x28, 0x2C
@@ -72,10 +74,6 @@ def loopback_passes(tx: int, rx_ok: int, rx_bad: int, rx_seq_err: int, lock_lost
     return tx > 0 and rx_ok == tx and rx_bad == 0 and rx_seq_err <= 1 and not lock_lost
 
 
-NIC_ERRORS = ("rx_crc_errors", "rx_errors", "rx_length_errors", "rx_over_errors", "rx_fifo_errors", "rx_frame_errors")
-ETH_HEADER = 14   # bytes of a frame that the MTU does not count
-
-
 def nic_uncounted(tx: int, nic: dict[str, int]) -> int:
     """Frames the NIC neither received nor counted as missed. An X520 in a virtual machine loses some of
     the 14.9 M frames/s of minimum-size traffic this way, with no error counted."""
@@ -93,7 +91,7 @@ def nic_to_fpga_passes(count: int, rx_ok: int, rx_bad: int, rx_seq_err: int) -> 
 
 
 def counter_delta(after: dict[str, int], before: dict[str, int]) -> dict[str, int]:
-    # The counters are free-running 32-bit.
+    # The card's counters are free-running 32-bit; a NIC's 64-bit counters never move by 2**32 in one test.
     return {k: (after[k] - before[k]) & 0xFFFFFFFF for k in after}
 
 
@@ -158,20 +156,20 @@ class Nic:
     def is_up(self) -> bool:
         return bool(int(self._text("flags"), 16) & 1)   # IFF_UP, the administrative state
 
-    def set_up(self, up: bool) -> None:
-        result = subprocess.run(["ip", "link", "set", "dev", self.name, "up" if up else "down"],
-                                capture_output=True, text=True, check=False)
+    def _ip_link_set(self, *args: str) -> None:
+        result = subprocess.run(["ip", "link", "set", "dev", self.name, *args], capture_output=True, text=True,
+                                check=False)
         if result.returncode:
-            raise OSError(f"ip link set {self.name} failed: {result.stderr.strip()}")
+            raise OSError(f"ip link set {self.name} {' '.join(args)} failed: {result.stderr.strip()}")
+
+    def set_up(self, up: bool) -> None:
+        self._ip_link_set("up" if up else "down")
 
     def mtu(self) -> int:
         return int(self._text("mtu"))
 
     def set_mtu(self, mtu: int) -> None:
-        result = subprocess.run(["ip", "link", "set", "dev", self.name, "mtu", str(mtu)],
-                                capture_output=True, text=True, check=False)
-        if result.returncode:
-            raise OSError(f"ip link set {self.name} mtu {mtu} failed: {result.stderr.strip()}")
+        self._ip_link_set("mtu", str(mtu))
 
     def ipv6_disabled(self) -> bool | None:
         """None when the kernel has no IPv6 setting for the interface."""
@@ -378,10 +376,10 @@ class EthPorts:
                 "fpga_to_nic": to_nic, "nic_to_fpga": to_fpga}
 
     def _fpga_to_nic(self, port: int, ctrl: int, nic: Nic, seconds: int) -> dict:
-        nic_before, tx_before = nic.stats(), self._counters(port)["tx_frames"]
+        nic_before, card_before = nic.stats(), self._counters(port)
         lock_lost, _ = self._generate(port, ctrl, seconds)
         time.sleep(SETTLE_AFTER_FRAMES_S)
-        tx = (self._counters(port)["tx_frames"] - tx_before) & 0xFFFFFFFF
+        tx = counter_delta(self._counters(port), card_before)["tx_frames"]
         seen = counter_delta(nic.stats(), nic_before)
         result = {"pass": fpga_to_nic_passes(tx, seen) and not lock_lost, "tx_frames": tx,
                   "block_lock_lost": lock_lost, "nic_uncounted": nic_uncounted(tx, seen),
