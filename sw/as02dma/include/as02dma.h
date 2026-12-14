@@ -60,6 +60,10 @@ const char *as02_name(const as02_dev *dev);
 int as02_read32(as02_dev *dev, uint32_t addr, uint32_t *value);
 int as02_write32(as02_dev *dev, uint32_t addr, uint32_t value);
 
+/* Read a register of the DMA engine (the XDMA BAR, AMD PG195), for diagnostics. -EPERM for the channel
+ * status registers that clear on read (channel offset 0x44), which would lose a transfer's status. */
+int as02_read_engine32(as02_dev *dev, uint32_t addr, uint32_t *value);
+
 int as02_read_sysmon(as02_dev *dev, struct as02_sysmon *out);
 
 /* Checks the ID and EXAMPLE registers; returns -ENODEV if the card is not running pcie_dma. */

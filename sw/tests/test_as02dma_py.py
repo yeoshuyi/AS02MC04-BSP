@@ -3,6 +3,7 @@
 """Tests for the Python binding of libas02dma, against the mock card."""
 from __future__ import annotations
 
+import errno
 import os
 import subprocess
 import sys
@@ -69,3 +70,14 @@ def test_register_address_outside_32_bits_raises(card: Card, addr: int) -> None:
         card.read32(addr)
     with pytest.raises(As02Error):
         card.write32(addr, 0)
+
+
+def test_engine_registers(card: Card) -> None:
+    assert card.read_engine32(0x0000) == 0x1FC00006   # H2C channel identifier (real card value)
+    assert card.read_engine32(0x3008) == 1            # max payload 256 B
+
+
+def test_read_to_clear_engine_register_is_refused(card: Card) -> None:
+    with pytest.raises(As02Error) as e:
+        card.read_engine32(0x0044)
+    assert e.value.errno == errno.EPERM
