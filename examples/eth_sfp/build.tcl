@@ -17,7 +17,8 @@ set lib_modules {
 }
 set sources {}
 foreach m $lib_modules { lappend sources [file join $lib $m.sv] }
-lappend sources [file join $here rtl eth_sfp_regs.sv] [file join $here rtl as02mc04_eth_sfp.sv]
+lappend sources [file join $here rtl eth_sfp_regs.sv] [file join $here rtl eth_sfp_ports.sv] \
+    [file join $here rtl as02mc04_eth_sfp.sv]
 bsp::build -top as02mc04_eth_sfp \
     -generics [list DATA_W=$data_w] \
     -sources $sources \

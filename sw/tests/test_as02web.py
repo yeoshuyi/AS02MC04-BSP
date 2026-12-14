@@ -66,7 +66,7 @@ def test_status_reports_identity_link_and_sensors(client: Client) -> None:
     code, s = client.request("/api/status")
     assert code == 200
     assert s["identity_ok"] is True
-    assert s["version"] == "1.0"
+    assert s["version"] == "1.1"
     assert s["link_up"] is True
     # The mock returns the SYSMON codes for 40.0 °C, 0.850 V, 1.800 V and 0.850 V.
     assert s["sysmon"] == {"temperature_c": 40.0, "vccint_v": 0.85, "vccaux_v": 1.8, "vccbram_v": 0.85}
@@ -213,7 +213,7 @@ def test_telemetry_decodes_the_design_registers(telemetry_client: Client) -> Non
     regs = {r["name"]: r for r in t["registers"]}
     assert regs["ID"]["value"] == 0x41533032 and regs["ID"]["decoded"] == "AS02"
     assert regs["EXAMPLE"]["decoded"] == "PDMA"
-    assert regs["VERSION"]["decoded"] == "1.0"
+    assert regs["VERSION"]["decoded"] == "1.1"
     assert regs["STATUS"]["decoded"] == "link up, MSI off"
     assert t["clock_mhz"] > 0
 

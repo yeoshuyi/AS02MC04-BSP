@@ -1,0 +1,173 @@
+# pcie_dma 1.1 Ethernet ports, 2026-12-14, through sw/as02web (POST /api/ethernet/...)
+# Card in a KVM guest (VFIO no-IOMMU). SFP0 cabled to an Intel X520 (82599ES) port, ens16f0, in the same guest.
+# SFP1 cage empty. Loopback = near-end PMA inside the transceiver.
+
+## status
+{
+ "present": true,
+ "qpll_lock": true,
+ "tx_reset_done": true,
+ "rx_reset_done": true,
+ "frame_len": 1514,
+ "ports": [
+  {
+   "port": 0,
+   "module_present": true,
+   "los": false,
+   "tx_fault": false,
+   "power_good": true,
+   "block_lock": true,
+   "loopback": "off",
+   "tx_polarity_inverted": false,
+   "rx_polarity_inverted": false,
+   "generator": false,
+   "tx_frames": 206707627,
+   "rx_ok": 61456178,
+   "rx_bad": 5522,
+   "rx_seq_err": 13
+  },
+  {
+   "port": 1,
+   "module_present": false,
+   "los": true,
+   "tx_fault": true,
+   "power_good": true,
+   "block_lock": false,
+   "loopback": "off",
+   "tx_polarity_inverted": false,
+   "rx_polarity_inverted": false,
+   "generator": false,
+   "tx_frames": 60616507,
+   "rx_ok": 60616507,
+   "rx_bad": 3,
+   "rx_seq_err": 0
+  }
+ ]
+}
+
+## peer_test port 0 ens16f0 frame_len 9000 seconds 3 count 100000
+{
+    "pass": true,
+    "port": 0,
+    "interface": "ens16f0",
+    "seconds": 3,
+    "frame_len": 9000,
+    "count": 100000,
+    "fpga_to_nic": {
+        "pass": true,
+        "tx_frames": 415565,
+        "block_lock_lost": false,
+        "nic_uncounted": 0,
+        "nic_rx_packets": 415565,
+        "nic_rx_missed_errors": 0,
+        "nic_rx_dropped": 415565,
+        "nic_rx_crc_errors": 0,
+        "nic_rx_errors": 0,
+        "nic_rx_length_errors": 0,
+        "nic_rx_over_errors": 0,
+        "nic_rx_fifo_errors": 0,
+        "nic_rx_frame_errors": 0
+    },
+    "nic_to_fpga": {
+        "pass": true,
+        "sent": 100000,
+        "rx_ok": 100000,
+        "rx_bad": 0,
+        "rx_seq_err": 1
+    }
+}
+
+## peer_test port 0 ens16f0 frame_len 1514 seconds 3 count 100000
+{
+    "pass": true,
+    "port": 0,
+    "interface": "ens16f0",
+    "seconds": 3,
+    "frame_len": 1514,
+    "count": 100000,
+    "fpga_to_nic": {
+        "pass": true,
+        "tx_frames": 2428811,
+        "block_lock_lost": false,
+        "nic_uncounted": 0,
+        "nic_rx_packets": 2428811,
+        "nic_rx_missed_errors": 0,
+        "nic_rx_dropped": 2428811,
+        "nic_rx_crc_errors": 0,
+        "nic_rx_errors": 0,
+        "nic_rx_length_errors": 0,
+        "nic_rx_over_errors": 0,
+        "nic_rx_fifo_errors": 0,
+        "nic_rx_frame_errors": 0
+    },
+    "nic_to_fpga": {
+        "pass": true,
+        "sent": 100000,
+        "rx_ok": 100000,
+        "rx_bad": 0,
+        "rx_seq_err": 1
+    }
+}
+
+## peer_test port 0 ens16f0 frame_len 60 seconds 3 count 100000
+{
+    "pass": false,
+    "port": 0,
+    "interface": "ens16f0",
+    "seconds": 3,
+    "frame_len": 60,
+    "count": 100000,
+    "fpga_to_nic": {
+        "pass": false,
+        "tx_frames": 42614721,
+        "block_lock_lost": false,
+        "nic_uncounted": 7397320,
+        "nic_rx_packets": 13910865,
+        "nic_rx_missed_errors": 21306536,
+        "nic_rx_dropped": 13910865,
+        "nic_rx_crc_errors": 0,
+        "nic_rx_errors": 0,
+        "nic_rx_length_errors": 0,
+        "nic_rx_over_errors": 0,
+        "nic_rx_fifo_errors": 0,
+        "nic_rx_frame_errors": 0,
+        "message": "the NIC lost 7397320 frames without counting them or any error: it cannot keep up at this frame rate, so this run does not test the link"
+    },
+    "nic_to_fpga": {
+        "pass": true,
+        "sent": 100000,
+        "rx_ok": 100000,
+        "rx_bad": 0,
+        "rx_seq_err": 1
+    }
+}
+
+## loopback_test port 0 frame_len 60 seconds 2
+{"pass": true, "tx_frames": 28410675, "rx_ok": 28410675, "rx_bad": 0, "rx_seq_err": 1, "block_lock_lost": false, "seconds": 2, "frame_len": 60, "gbps": 9.545}
+
+## loopback_test port 0 frame_len 1514 seconds 2
+{"pass": true, "tx_frames": 1619331, "rx_ok": 1619331, "rx_bad": 0, "rx_seq_err": 0, "block_lock_lost": false, "seconds": 2, "frame_len": 1514, "gbps": 9.961}
+
+## loopback_test port 0 frame_len 9000 seconds 2
+{"pass": true, "tx_frames": 277054, "rx_ok": 277054, "rx_bad": 0, "rx_seq_err": 0, "block_lock_lost": false, "seconds": 2, "frame_len": 9000, "gbps": 10.0}
+
+## loopback_test port 1 frame_len 60 seconds 2
+{"pass": true, "tx_frames": 28411787, "rx_ok": 28411787, "rx_bad": 0, "rx_seq_err": 0, "block_lock_lost": false, "seconds": 2, "frame_len": 60, "gbps": 9.545}
+
+## loopback_test port 1 frame_len 1514 seconds 2
+{"pass": true, "tx_frames": 1619332, "rx_ok": 1619332, "rx_bad": 0, "rx_seq_err": 0, "block_lock_lost": false, "seconds": 2, "frame_len": 1514, "gbps": 9.961}
+
+## loopback_test port 1 frame_len 9000 seconds 2
+{"pass": true, "tx_frames": 277054, "rx_ok": 277054, "rx_bad": 0, "rx_seq_err": 0, "block_lock_lost": false, "seconds": 2, "frame_len": 9000, "gbps": 10.0}
+
+## ens16f0 after all tests: admin state, MTU, disable_ipv6 (before the tests: DOWN, 1500, 0)
+DOWN 1500 0
+
+## as02dma test (same bitstream)
+ok    identity (AS02 / pcie_dma)
+ok    scratch register
+ok    link up
+ok    SYSMON in range
+ok    DMA write and read back 512 KiB
+ok    unaligned and random-length DMA
+PASS: as02dma self-test on 0000:00:11.0 (no-IOMMU)

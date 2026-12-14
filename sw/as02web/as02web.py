@@ -6,9 +6,10 @@
     sw/as02web/as02web.py --mock                          # in-memory model of the card, http://127.0.0.1:8402
     sudo sw/as02web/as02web.py --host 100.64.0.1          # first card bound to vfio-pci, on a VPN address
 
-Same functions as the desktop GUI (sw/as02gui): identity and link, live temperature and supplies, the four
-user LEDs and a DMA throughput test. It also shows the PCI details, BAR addresses, a memory map, the design
-registers and the DMA engine registers. Only the Python standard library and libas02dma are needed.
+Identity and link, live temperature and supplies, the four user LEDs and a DMA throughput test, as in the
+desktop GUI (sw/as02gui). It also shows the PCI details, BAR addresses, a memory map, the design registers
+and the DMA engine registers, and tests the Ethernet ports of pcie_dma 1.1. Only the Python standard
+library and libas02dma are needed.
 """
 from __future__ import annotations
 
@@ -26,8 +27,20 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "as02dma" / "python"))
+sys.path.insert(0, str(Path(__file__).resolve().parent))
 
 from as02dma import As02Error, Card, dma_throughput
+from eth_test import (
+    FRAME_LEN_MAX,
+    FRAME_LEN_MIN,
+    LOOPBACK_MODES,
+    NET_SYSFS,
+    BadRequest,
+    EthPorts,
+    Nic,
+    NoEthernet,
+    physical_nics,
+)
 
 DMA_ROUNDS = 16
 MAX_BODY = 4096
@@ -45,6 +58,7 @@ ENGINE_ID_MASK, ENGINE_ID = 0xFFF00000, 0x1FC00000
 MEMORY_MAP = [
     ("Registers", 0, 0x0000, 0x20, "ID, version, example, scratch, LEDs, status, cycle counter"),
     ("SYSMON (DRP)", 0, 0x1000, 0x400, "SYSMONE4 DRP register n at 0x1000 + 4n"),
+    ("Ethernet ports", 0, 0x2000, 0x100, "SFP test ports: control, status, frame counters (version 1.1 and later)"),
     *[(name, 1, offset, 0x1000, "DMA engine registers") for offset, name in ENGINE_BLOCKS],
     ("UltraRAM", None, 0x0, Card.MEMORY_BYTES, "DMA target, AXI4 address 0"),
 ]
@@ -103,6 +117,28 @@ PAGE = """<!DOCTYPE html>
   <select id="size"><option value="4096">4 KiB</option><option value="65536">64 KiB</option>
   <option value="524288" selected>512 KiB</option></select>
   <button id="run">Run</button> <span id="dma">–</span>
+</section>
+<section><h2>Ethernet</h2>
+  <p id="eth_absent" class="muted" hidden>This design has no Ethernet ports (load pcie_dma 1.1 or later).</p>
+  <div id="eth" hidden>
+    <table id="eth_ports"></table>
+    <p>Port <select id="cfg_port"><option value="0">0</option><option value="1">1</option></select>
+    loopback <select id="cfg_loopback"><option value="off">off</option><option value="near-end">near-end</option>
+    <option value="far-end">far-end</option></select>
+    <label><input type="checkbox" id="cfg_tx"> invert TX</label><label><input type="checkbox" id="cfg_rx"> invert RX</label>
+    <button id="cfg_apply">Apply</button> <span id="cfg_result" class="muted"></span></p>
+    <p><b>Loopback self-test</b>: port <select id="lb_port"><option value="0">0</option><option value="1">1</option></select>
+    <select id="lb_seconds"><option value="1">1 s</option><option value="3" selected>3 s</option><option value="10">10 s</option></select>
+    frame <input id="lb_len" type="number" min="60" max="9000" value="1514" size="5">
+    <button id="lb_run">Run</button><br><span id="lb_result">–</span></p>
+    <p><b>Test against host NIC</b>: port <select id="nic_port"><option value="0">0</option><option value="1">1</option></select>
+    <select id="nic_name"></select>
+    <select id="nic_seconds"><option value="1">1 s</option><option value="3" selected>3 s</option><option value="10">10 s</option></select>
+    frame <input id="nic_len" type="number" min="60" max="9000" value="1514" size="5">
+    frames <input id="nic_count" type="number" min="1" max="100000" value="10000" size="7">
+    <button id="nic_run">Run</button><br><span id="nic_result">–</span></p>
+    <p class="muted">The tests change the port's loopback mode and the NIC's link and IPv6 settings while they run, then restore them.</p>
+  </div>
 </section>
 <script>
 const token = new URLSearchParams(location.search).get("token") || "";
@@ -204,10 +240,74 @@ $("run").onclick = async () => {
   }
   $("run").disabled = false;
 };
+const yesNo = v => v ? "yes" : "no";
+let ethBusy = false;
+function setEthButtons() {
+  for (const id of ["cfg_apply", "lb_run", "nic_run"]) $(id).disabled = ethBusy;
+}
+async function ethernet() {
+  if (ethBusy) return;
+  try {
+    const e = await call("/api/ethernet");
+    $("eth_absent").hidden = e.present;
+    $("eth").hidden = !e.present;
+    if (!e.present) return;
+    const row = (label, f) => [label, ...e.ports.map(f)];
+    table("eth_ports", ["", ...e.ports.map(p => "SFP" + p.port)], [
+      row("Module", p => p.module_present ? "present" : "absent"),
+      row("Loss of signal", p => yesNo(p.los)), row("TX fault", p => yesNo(p.tx_fault)),
+      row("Block lock", p => yesNo(p.block_lock)), row("Loopback", p => p.loopback),
+      row("Polarity inverted", p => `TX ${yesNo(p.tx_polarity_inverted)}, RX ${yesNo(p.rx_polarity_inverted)}`),
+      row("TX frames", p => p.tx_frames), row("RX good", p => p.rx_ok), row("RX bad", p => p.rx_bad),
+      row("RX sequence errors", p => p.rx_seq_err),
+      ["Transceiver", `QPLL lock ${yesNo(e.qpll_lock)}, frame length ${e.frame_len}`]]);
+    const names = e.nics.join(",");
+    if (names !== $("nic_name").dataset.names) {
+      $("nic_name").dataset.names = names;
+      $("nic_name").replaceChildren(...e.nics.map(n => new Option(n, n)));
+    }
+  } catch (err) {
+    $("error").textContent = "ethernet: " + err.message;
+  }
+}
+async function ethRun(result, path, body, describe) {
+  ethBusy = true;
+  setEthButtons();
+  $(result).textContent = "running…";
+  try {
+    $(result).textContent = describe(await call(path, body));
+  } catch (err) {
+    $(result).textContent = "failed: " + err.message;
+  }
+  ethBusy = false;
+  setEthButtons();
+  ethernet();
+}
+const verdict = r => (r.pass ? "pass" : "FAIL") + (r.message ? ": " + r.message : "");
+$("cfg_apply").onclick = () => ethRun("cfg_result", "/api/ethernet/config", {
+  port: Number($("cfg_port").value), loopback: $("cfg_loopback").value,
+  tx_polarity_inverted: $("cfg_tx").checked, rx_polarity_inverted: $("cfg_rx").checked}, () => "applied");
+$("lb_run").onclick = () => ethRun("lb_result", "/api/ethernet/loopback_test", {
+  port: Number($("lb_port").value), seconds: Number($("lb_seconds").value), frame_len: Number($("lb_len").value)},
+  r => verdict(r) + (r.message ? "" : `: sent ${r.tx_frames}, received ${r.rx_ok}, bad ${r.rx_bad}, `
+    + `sequence errors ${r.rx_seq_err}, ${r.gbps} Gbit/s on the wire`));
+$("nic_run").onclick = () => ethRun("nic_result", "/api/ethernet/peer_test", {
+  port: Number($("nic_port").value), interface: $("nic_name").value, seconds: Number($("nic_seconds").value),
+  frame_len: Number($("nic_len").value), count: Number($("nic_count").value)},
+  r => {
+    if (r.message) return verdict(r);
+    const a = r.fpga_to_nic, b = r.nic_to_fpga;
+    return verdict(r) + `. FPGA to NIC ${a.pass ? "pass" : "FAIL"}: sent ${a.tx_frames}, NIC received `
+      + `${a.nic_rx_packets}, missed ${a.nic_rx_missed_errors}, CRC errors ${a.nic_rx_crc_errors}, errors `
+      + `${a.nic_rx_errors}, dropped ${a.nic_rx_dropped}. NIC to FPGA ${b.pass ? "pass" : "FAIL"}: sent ${b.sent}, `
+      + `received ${b.rx_ok}, bad ${b.rx_bad}, sequence errors ${b.rx_seq_err}.`;
+  });
 refresh();
 setInterval(refresh, 1000);
 telemetry();
 setInterval(telemetry, 5000);
+ethernet();
+setInterval(ethernet, 2000);
 </script>
 </body>
 </html>
@@ -218,11 +318,14 @@ class Api:
     """The card operations behind the HTTP endpoints. The card handle is not thread safe, so every
     request takes the lock."""
 
-    def __init__(self, card: Card, sysfs: Path = SYSFS, pci_address: str | None = None) -> None:
+    def __init__(self, card: Card, sysfs: Path = SYSFS, pci_address: str | None = None,
+                 net_sysfs: Path = NET_SYSFS) -> None:
         self.card = card
         self.lock = threading.Lock()
         self.sysfs = sysfs
         self.pci_address = pci_address
+        self.net_sysfs = net_sysfs
+        self.eth = EthPorts(card, lambda name: Nic.open(name, net_sysfs, exclude_pci=pci_address))
 
     def close(self) -> None:
         # Handler threads are daemons that server_close() does not wait for: take the lock so a
@@ -321,6 +424,24 @@ class Api:
         return {"bytes": length, "rounds": DMA_ROUNDS, "to_card_mbps": round(to_card, 1),
                 "from_card_mbps": round(from_card, 1), "verified": ok}
 
+    # The Ethernet tests run for seconds with the card lock held, so other requests wait for them.
+    def ethernet_status(self) -> dict:
+        with self.lock:
+            status = self.eth.status()
+        return {**status, "nics": physical_nics(self.net_sysfs, self.pci_address) if status["present"] else []}
+
+    def ethernet_config(self, port: int, loopback: str, tx_inv: bool, rx_inv: bool) -> dict:
+        with self.lock:
+            return self.eth.configure(port, loopback, tx_inv, rx_inv)
+
+    def ethernet_loopback_test(self, port: int, seconds: int, frame_len: int) -> dict:
+        with self.lock:
+            return self.eth.loopback_test(port, seconds, frame_len)
+
+    def ethernet_peer_test(self, port: int, interface: str, seconds: int, frame_len: int, count: int) -> dict:
+        with self.lock:
+            return self.eth.peer_test(port, interface, seconds, frame_len, count)
+
 
 def decode(name: str, value: int) -> str:
     if name in ("ID", "EXAMPLE"):
@@ -372,10 +493,6 @@ def read_bars(sysfs: Path, address: str) -> list[dict]:
     return bars
 
 
-class BadRequest(ValueError):
-    pass
-
-
 def int_field(body: dict, key: str, lo: int, hi: int) -> int:
     value = body.get(key)
     # bool is an int in Python; JSON true/false must not pass as 1/0.
@@ -384,25 +501,47 @@ def int_field(body: dict, key: str, lo: int, hi: int) -> int:
     return value
 
 
+def bool_field(body: dict, key: str) -> bool:
+    value = body.get(key)
+    if not isinstance(value, bool):
+        raise BadRequest(f"{key} must be true or false")
+    return value
+
+
+def choice_field(body: dict, key: str, choices: tuple[str, ...]) -> str:
+    value = body.get(key)
+    if value not in choices:
+        raise BadRequest(f"{key} must be one of {', '.join(choices)}")
+    return value
+
+
+def string_field(body: dict, key: str) -> str:
+    value = body.get(key)
+    if not isinstance(value, str) or not value:
+        raise BadRequest(f"{key} must be a string")
+    return value
+
+
 class Server(ThreadingHTTPServer):
     api: Api
 
 
 def make_server(card: Card, host: str, port: int, token: str, sysfs: Path = SYSFS,
-                pci_address: str | None = None) -> Server:
-    api = Api(card, sysfs, pci_address)
+                pci_address: str | None = None, net_sysfs: Path = NET_SYSFS) -> Server:
+    api = Api(card, sysfs, pci_address, net_sysfs)
 
     class Handler(BaseHTTPRequestHandler):
         timeout = 10  # seconds; a client that never finishes its request cannot hold a thread
         def do_GET(self) -> None:
+            reads = {"/api/status": api.status, "/api/telemetry": api.telemetry, "/api/ethernet": api.ethernet_status}
             path = urlsplit(self.path).path
             if not self._authorised():
                 self._json(HTTPStatus.FORBIDDEN, {"error": "missing or wrong token"})
             elif path == "/":
                 self._send(HTTPStatus.OK, "text/html; charset=utf-8", PAGE.encode())
-            elif path in ("/api/status", "/api/telemetry"):
+            elif path in reads:
                 try:
-                    self._json(HTTPStatus.OK, api.status() if path == "/api/status" else api.telemetry())
+                    self._json(HTTPStatus.OK, reads[path]())
                 except (As02Error, OSError, ValueError) as e:
                     # OSError and ValueError come from sysfs: a device removed mid-read, or a malformed file.
                     self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(e)})
@@ -422,11 +561,26 @@ def make_server(card: Card, host: str, port: int, token: str, sysfs: Path = SYSF
                     self._json(HTTPStatus.OK, api.set_leds(int_field(body, "value", 0, 15)))
                 elif path == "/api/dma":
                     self._json(HTTPStatus.OK, api.dma_test(int_field(body, "bytes", 1, Card.MEMORY_BYTES)))
+                elif path == "/api/ethernet/config":
+                    self._json(HTTPStatus.OK, api.ethernet_config(
+                        int_field(body, "port", 0, 1), choice_field(body, "loopback", tuple(LOOPBACK_MODES)),
+                        bool_field(body, "tx_polarity_inverted"), bool_field(body, "rx_polarity_inverted")))
+                elif path == "/api/ethernet/loopback_test":
+                    self._json(HTTPStatus.OK, api.ethernet_loopback_test(
+                        int_field(body, "port", 0, 1), int_field(body, "seconds", 1, 10),
+                        int_field(body, "frame_len", FRAME_LEN_MIN, FRAME_LEN_MAX)))
+                elif path == "/api/ethernet/peer_test":
+                    self._json(HTTPStatus.OK, api.ethernet_peer_test(
+                        int_field(body, "port", 0, 1), string_field(body, "interface"),
+                        int_field(body, "seconds", 1, 10), int_field(body, "frame_len", FRAME_LEN_MIN, FRAME_LEN_MAX),
+                        int_field(body, "count", 1, 100000)))
                 else:
                     self._json(HTTPStatus.NOT_FOUND, {"error": "not found"})
             except (BadRequest, json.JSONDecodeError) as e:
                 self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
-            except As02Error as e:
+            except NoEthernet as e:
+                self._json(HTTPStatus.CONFLICT, {"error": str(e)})
+            except (As02Error, OSError) as e:
                 self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(e)})
 
         def _read_body(self) -> bytes:

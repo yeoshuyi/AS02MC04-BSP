@@ -25,6 +25,7 @@ One top level (`DATA_W` = 64 or 128) and one set of library modules cover both r
 | [`bsp_eth_mac_tx`](../../lib/rtl/bsp_eth_mac_tx.sv) / [`_rx`](../../lib/rtl/bsp_eth_mac_rx.sv) | preamble, padding, FCS, IFG; RX accepts a start on any 4-byte lane, back to back at the minimum gap |
 | [`bsp_eth_pcs`](../../lib/rtl/bsp_eth_pcs.sv) | IEEE 802.3 clauses 49/107: `bsp_baser_*` encoder/decoder, scrambler, gearboxes, block lock |
 | [`bsp_eth_pkt_gen`](../../lib/rtl/bsp_eth_pkt_gen.sv) / [`_check`](../../lib/rtl/bsp_eth_pkt_check.sv) | numbered broadcast frames (EtherType 0x88B5), content and sequence check |
+| [`eth_sfp_ports`](rtl/eth_sfp_ports.sv) | both cages: transceivers, MAC + PCS, generator, checker and the register block. [`pcie_dma`](../pcie_dma) includes it too, with the registers in BAR 0 |
 | [`eth_sfp_regs`](rtl/eth_sfp_regs.sv) | control and counters; the register map is in the file header |
 
 Every library module has a cocotb testbench in [`lib/tb`](../../lib/tb). These include a serial loopback with
