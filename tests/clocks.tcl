@@ -79,7 +79,7 @@ check "sfp_refclk" [rd 0x1C] 156.25e6 [expr {-$tol_ppm}] $tol_ppm
 # Set PCIE_REFCLK=1 when the card is in a host slot to make the 100 MHz check mandatory.
 set pcie [rd 0x20]
 if {[bsp::env_or PCIE_REFCLK 0] || abs($pcie - 100e6) < 1e6} {
-    check "pcie_refclk" $pcie 100e6 [expr {-5300 - $tol_ppm}] [expr {300 + $tol_ppm}]
+    check "pcie_refclk" $pcie 100e6 {*}[bsp::pcie_refclk_window $tol_ppm]
 } else {
     puts [format "INFO: %-22s %14d Hz  absent (no host REFCLK; set PCIE_REFCLK=1 in a host)" "pcie_refclk" $pcie]
 }

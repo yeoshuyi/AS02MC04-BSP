@@ -45,7 +45,8 @@ input reads a few MHz of noise rather than 100 MHz. That is expected and not a b
 ### PCIe reference clock reads about 0.25 % low in a host
 *Observed.* In a host slot the reference read 99.769 MHz. Many hosts enable spread-spectrum clocking,
 which the PCIe CEM spec allows as a down-spread of up to 0.5 % on top of ±300 ppm, so a 1 s average sits
-low. `make -C tests clocks` checks the PCIe reference against that window.
+low. `make -C tests clocks` checks the PCIe reference against that window, widened by its 1000 ppm
+measurement margin.
 
 ## Flash
 

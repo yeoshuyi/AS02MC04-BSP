@@ -32,6 +32,12 @@ namespace eval bsp {
         return [expr {$v >= $nominal * (1e6 + $lo_ppm) && $v <= $nominal * (1e6 + $hi_ppm)}]
     }
 
+    # Allowed PCIe reference clock window in ppm, as {lo hi}: PCIe CEM 100 MHz +/-300 ppm plus
+    # spread-spectrum down-spread of up to 0.5 %, widened by the measurement margin.
+    proc pcie_refclk_window {margin_ppm} {
+        return [list [expr {-5300 - $margin_ppm}] [expr {300 + $margin_ppm}]]
+    }
+
     proc die {msg} {
         puts "BSP-ERROR: $msg"
         exit 2
