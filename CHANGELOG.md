@@ -7,6 +7,8 @@ All notable changes to this project are listed here. The format follows
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-14
+
 First public version. Hardware results are in [`docs/evidence/`](docs/evidence/).
 
 ### Added
@@ -76,4 +78,5 @@ First public version. Hardware results are in [`docs/evidence/`](docs/evidence/)
 - `sw/as02dma` uses a 2 MiB hugepage for its DMA buffer when one is available; `as02dma bench` also reports
   64-byte transfer latency.
 
-[Unreleased]: https://github.com/yeoshuyi/AS02MC04-BSP/commits/main
+[Unreleased]: https://github.com/yeoshuyi/AS02MC04-BSP/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/yeoshuyi/AS02MC04-BSP/releases/tag/v0.1.0

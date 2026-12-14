@@ -12,7 +12,7 @@
 [![ci](https://img.shields.io/github/actions/workflow/status/yeoshuyi/AS02MC04-BSP/ci.yml?branch=main&label=ci&style=flat-square)](https://github.com/yeoshuyi/AS02MC04-BSP/actions/workflows/ci.yml)
 [![commitlint](https://img.shields.io/github/actions/workflow/status/yeoshuyi/AS02MC04-BSP/commitlint.yml?branch=main&label=commitlint&style=flat-square)](https://github.com/yeoshuyi/AS02MC04-BSP/actions/workflows/commitlint.yml)
 
-[Usage](#usage) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Attribution](ATTRIBUTION.md) · [Contributing](#contributing)
+[Usage](#usage) · [Features](#features) · [Hardware](#hardware) · [Examples](#examples) · [Docs](#docs) · [Attribution](ATTRIBUTION.md) · [Contributing](#contributing)
 
 </div>
 
@@ -70,7 +70,7 @@ make new-project NAME=my_design DIR=~/work FLOW=bd    # or FLOW=rtl for a System
 **5. Use it over PCIe.** With [`examples/pcie_dma`](examples/pcie_dma) loaded and the card in a slot,
 [`sw/as02dma`](sw/as02dma) drives it from userspace through VFIO (no kernel module), and
 [`sw/as02gui`](sw/as02gui) is a small desktop GUI on top of it; [`sw/as02web`](sw/as02web) serves the
-same controls to a browser for machines without a display.
+same controls to a browser for machines without a display, plus telemetry and Ethernet port tests.
 
 ```bash
 make -C sw/as02dma && sw/as02dma/build/as02dma test    # after binding the card to vfio-pci
@@ -84,27 +84,44 @@ make sim                     # cocotb testbenches (needs the venv from docs/depe
 make test-sw                 # host driver, GUI and web interface against a mock card
 ```
 
-## Status
+## Features
 
-| Feature | Status |
-|---------|:------:|
-| JTAG tooling + device-info | ✅ |
-| Pinout + XDC (78 signals cross-checked against six sources) | ✅ |
-| Blinky bring-up + clock check | ✅ |
-| QSPI flash backup / program / boot + POST-safe image | ✅ |
-| GTY IBERT on SFP lanes (10.3125 / 25.0 Gb/s, BER < 1e-12) | ✅ |
-| JTAG-to-AXI4 memory-mapped bridge example | ✅ |
-| 10G / 25G Ethernet example, own MAC + PCS (both cages, near-end loopback, zero frame loss) | ✅ |
-| PCIe DMA example (XDMA, x8 capable; tested in a host at 8 GT/s x4, [bring-up notes](docs/pcie_bringup.md)) | ✅ |
-| I2C EEPROMs / SYSMON / 512 KiB UltraRAM over AXI (board_mgmt) | ✅ |
-| Vivado board files (loaded and checked in Vivado 2025.1) | ✅ |
-| New-project script for the Vivado GUI (RTL or block design) | ✅ |
-| Kernel-bypass PCIe DMA driver (VFIO, `sw/as02dma`; self-test passes on the card, 2.6 GB/s) | ✅ |
-| PCIe web interface (`sw/as02web`): identity, SYSMON, LEDs, DMA test, tested on the card | ✅ |
-| PCIe desktop GUI (`sw/as02gui`): same functions, tested against the mock card only | 🚧 |
+Hardware results are in [`docs/evidence/`](docs/evidence/). Each item says how it was checked.
 
-✅ verified on hardware · 🚧 in progress · 📋 planned.
-Track progress in the [roadmap issues](https://github.com/yeoshuyi/AS02MC04-BSP/issues?q=label%3Aroadmap).
+**Board bring-up**
+- JTAG tooling: `make hw-scan` and `make device-info` (DNA, configuration status, SYSMON). Refuses to touch
+  any device other than the XCKU3P. Run on the card.
+- Pinout and XDC for 78 signals, cross-checked against six community sources and used by every example
+  below.
+- QSPI flash backup, programming and boot, with a POST-safe flash image. Run on the card.
+- Vivado board files and a new-project script for the Vivado GUI (RTL or block design). Checked in Vivado
+  2025.1.
+
+**Examples** (own SystemVerilog, AXI4 / AXI4-Lite / AXI4-Stream), all run on the card
+- Blinky with a clock frequency check.
+- GTY IBERT on both SFP lanes: 10.3125 and 25.0 Gb/s, BER below 1e-12.
+- JTAG-to-AXI4 memory-mapped bridge.
+- 10G and 25G Ethernet with our own MAC and PCS on both cages: near-end loopback, zero frame loss.
+- Board management: I2C EEPROMs, SYSMON and 512 KiB UltraRAM over AXI.
+- PCIe DMA with XDMA: 2.6 GB/s to the card and 2.3 GB/s from it, at 8 GT/s x4 in a host
+  ([bring-up notes](docs/pcie_bringup.md)). It also carries 10G Ethernet test ports on both SFP cages:
+  loopback on both cages and an Intel X520 on SFP0 received every frame
+  ([log](docs/evidence/pcie_eth_x520.log)).
+
+**Host software for the PCIe example**
+- `sw/as02dma`: kernel-bypass VFIO driver, C library, Python binding and command-line tool. Self-test
+  passes on the card.
+- `sw/as02web`: browser interface with identity, SYSMON, LEDs, a DMA test, telemetry (PCI details, BAR
+  addresses, memory map, design and DMA engine registers) and Ethernet port tests (loopback, and a NIC in
+  the host in both directions). Run against the card.
+- `sw/as02gui`: desktop GUI with the identity, SYSMON, LED and DMA controls, tested against the driver's
+  model of the card only.
+
+Known limits: the PCIe link has trained at x4 rather than x8 in the host tried so far, and the PCIe image
+loads from flash in about 180 ms, beyond the 100 ms PCIe budget (see
+[examples/pcie_dma](examples/pcie_dma/README.md#running-it-in-a-host)). A NIC in a virtual machine cannot
+count minimum-size frames at 10G line rate, so the host NIC test checks the card-to-NIC direction at
+larger frames.
 
 ## Hardware
 
@@ -134,7 +151,7 @@ projects (Taxi, the Corundum ports) were used as references for board facts only
 | [`examples/jtag_axi_bridge`](examples/jtag_axi_bridge) | JTAG-to-AXI4 master and an AXI4 RAM, scripted from Vivado Tcl |
 | [`examples/eth_sfp`](examples/eth_sfp) | 10GBASE-R / 25GBASE-R Ethernet: own MAC + PCS, frame generator and checker, both cages |
 | [`examples/board_mgmt`](examples/board_mgmt) | 512 KiB UltraRAM over AXI4, read-only I2C (FRU EEPROMs, SMBus, SFP modules), SYSMON over AXI4-Lite |
-| [`examples/pcie_dma`](examples/pcie_dma) | PCIe Gen3 x8 XDMA endpoint: host DMA to 512 KiB UltraRAM over AXI4, registers and SYSMON over AXI4-Lite |
+| [`examples/pcie_dma`](examples/pcie_dma) | PCIe Gen3 XDMA endpoint (x8, trains x4 in the host tried): host DMA to 512 KiB UltraRAM over AXI4, registers, SYSMON and 10G Ethernet test ports on both SFP cages over AXI4-Lite |
 
 ## Repository layout
 
