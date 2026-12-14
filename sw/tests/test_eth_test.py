@@ -170,6 +170,13 @@ def test_loopback_test_passes_and_restores_registers(setup: Setup) -> None:
     assert setup.card.read32(FRAME_LEN) == 2000
 
 
+def test_loopback_test_counts_frames_on_port_1(setup: Setup) -> None:
+    # Port 1's counters sit 0x10 above port 0's (0x30..0x3C in the Ethernet block).
+    code, r = setup.request("/api/ethernet/loopback_test", {"port": 1, "seconds": 1, "frame_len": 100})
+    assert code == 200
+    assert r["pass"] is True and r["tx_frames"] > 0 and r["rx_ok"] == r["tx_frames"]
+
+
 def test_loopback_test_fails_with_mismatched_polarity(setup: Setup) -> None:
     body = {"port": 0, "loopback": "near-end", "tx_polarity_inverted": True, "rx_polarity_inverted": False}
     assert setup.request("/api/ethernet/config", body)[0] == 200

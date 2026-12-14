@@ -77,7 +77,7 @@ static uint32_t mock_eth_read(struct mock *m, uint32_t addr)
         return 0x7 | lock << 4 | 0x300 | 1u << 13 | 1u << 15;
     }
     default:
-        if (reg >= 0x20 && reg < 0x30) {
+        if (reg >= 0x20 && reg < 0x40) {
             const unsigned port = (reg - 0x20) >> 4;
             switch (reg & 0xC) {
             case 0x0: return m->eth_tx[port];
