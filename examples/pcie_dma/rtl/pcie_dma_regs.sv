@@ -13,7 +13,7 @@
 `default_nettype none
 
 module pcie_dma_regs #(
-    parameter logic [31:0] VERSION = 32'h0001_0000
+    parameter logic [31:0] VERSION = 32'h0001_0001
 ) (
     input  wire         clk,
     input  wire         rst,

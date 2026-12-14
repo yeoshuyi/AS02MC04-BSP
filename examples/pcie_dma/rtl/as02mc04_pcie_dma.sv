@@ -1,13 +1,15 @@
 // SPDX-License-Identifier: MIT
 // Copyright (c) 2026 AS02MC04-BSP contributors
 //
-// PCIe Gen3 x8 DMA endpoint for the AS02MC04 (AMD XDMA, vendor/device 10EE:9038).
+// PCIe Gen3 x8 DMA endpoint for the AS02MC04 (AMD XDMA, vendor/device 10EE:9038), with 10G Ethernet
+// test ports on both SFP cages.
 // * DMA (H2C/C2H channel 0) -> AXI4, 256-bit at 250 MHz -> 512 KiB of UltraRAM (bsp_axi4_ram).
 //   The host reads and writes card addresses 0x0..0x7FFFF; higher addresses wrap.
 // * BAR 0 (AXI4-Lite) -> bsp_axil_demux, 4 KiB windows:
 //     0x0000  pcie_dma_regs  ID, scratch, LEDs, link status, cycle counter
 //     0x1000  bsp_axil_drp   SYSMONE4 (temperature, supplies)
-// * led[0] shows link up, led_hb blinks from the 100 MHz system clock whether or not a host is present.
+//     0x2000  eth_sfp_ports  10GBASE-R test ports on both SFP cages (examples/eth_sfp, same register map)
+// * led[0] shows link up, sfp_led shows Ethernet block lock per cage, led_hb blinks from the 100 MHz system clock whether or not a host is present.
 // The board routes PCIe lane 0 to GTY X0Y7; the IP configuration (ip/xdma_0.tcl) handles the lane order.
 
 `default_nettype none
@@ -24,7 +26,18 @@ module as02mc04_pcie_dma (
     input  wire  [7:0] pcie_rx_p,
     input  wire  [7:0] pcie_rx_n,
 
+    input  wire        sfp_refclk_p,
+    input  wire        sfp_refclk_n,
+    input  wire  [1:0] sfp_rx_p,
+    input  wire  [1:0] sfp_rx_n,
+    output logic [1:0] sfp_tx_p,
+    output logic [1:0] sfp_tx_n,
+    input  wire  [1:0] sfp_mod_abs,
+    input  wire  [1:0] sfp_los,
+    input  wire  [1:0] sfp_tx_fault,
+
     output logic [3:0] led,
+    output logic [1:0] sfp_led,
     output logic       led_hb
 );
 
@@ -32,6 +45,13 @@ module as02mc04_pcie_dma (
     wire clk_100m_ibuf, clk_100m;
     IBUFDS ibufds_sys (.I(clk_100m_p), .IB(clk_100m_n), .O(clk_100m_ibuf));
     BUFG   bufg_sys   (.I(clk_100m_ibuf), .O(clk_100m));
+
+    // Power-on reset for the logic on the system clock (the Ethernet transceiver reset sequencer).
+    logic [15:0] por_sr = '1;
+    always_ff @(posedge clk_100m) begin
+        por_sr <= {por_sr[14:0], 1'b0};
+    end
+    wire rst_100m = por_sr[15];
 
     // PCIe reference clock: O feeds the transceivers, ODIV2 (also 100 MHz here) the core logic.
     // The XDMA core buffers ODIV2 with its own BUFG_GT, so it is connected directly.
@@ -100,7 +120,7 @@ module as02mc04_pcie_dma (
     );
 
     // ------------------------------------------------------------------ BAR 0 peripherals
-    localparam int unsigned SLAVES = 2;
+    localparam int unsigned SLAVES = 3;
 
     wire [SLAVES*12-1:0] p_awaddr, p_araddr;
     wire [SLAVES*32-1:0] p_wdata, p_rdata;
@@ -150,6 +170,22 @@ module as02mc04_pcie_dma (
         .s_axil_rvalid(p_rvalid[1]), .s_axil_rready(p_rready[1]),
         .drp_en(drp_en), .drp_we(drp_we), .drp_addr(drp_addr), .drp_di(drp_di), .drp_do(drp_do),
         .drp_rdy(drp_rdy)
+    );
+
+    // The Ethernet registers run on the PCIe user clock; the transceiver resets on the system clock,
+    // which keeps running while the PCIe link is down.
+    eth_sfp_ports #(.DATA_W(64)) eth_i (
+        .clk(clk), .rst(rst), .freerun_clk(clk_100m), .freerun_rst(rst_100m),
+        .s_axil_awaddr({20'd0, p_awaddr[35:24]}), .s_axil_awvalid(p_awvalid[2]), .s_axil_awready(p_awready[2]),
+        .s_axil_wdata(p_wdata[95:64]), .s_axil_wstrb(p_wstrb[11:8]), .s_axil_wvalid(p_wvalid[2]),
+        .s_axil_wready(p_wready[2]), .s_axil_bresp(p_bresp[5:4]), .s_axil_bvalid(p_bvalid[2]),
+        .s_axil_bready(p_bready[2]), .s_axil_araddr({20'd0, p_araddr[35:24]}), .s_axil_arvalid(p_arvalid[2]),
+        .s_axil_arready(p_arready[2]), .s_axil_rdata(p_rdata[95:64]), .s_axil_rresp(p_rresp[5:4]),
+        .s_axil_rvalid(p_rvalid[2]), .s_axil_rready(p_rready[2]),
+        .sfp_refclk_p(sfp_refclk_p), .sfp_refclk_n(sfp_refclk_n),
+        .sfp_rx_p(sfp_rx_p), .sfp_rx_n(sfp_rx_n), .sfp_tx_p(sfp_tx_p), .sfp_tx_n(sfp_tx_n),
+        .sfp_mod_abs(sfp_mod_abs), .sfp_los(sfp_los), .sfp_tx_fault(sfp_tx_fault),
+        .block_lock_out(sfp_led)
     );
 
     // Continuous sequence of calibration, temperature, VCCINT, VCCAUX and VCCBRAM (UG580).
