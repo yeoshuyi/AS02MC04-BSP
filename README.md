@@ -97,7 +97,7 @@ Hardware results are in [`docs/evidence/`](docs/evidence/). Each item says how i
 - Vivado board files and a new-project script for the Vivado GUI (RTL or block design). Checked in Vivado
   2025.1.
 
-**Examples** (own SystemVerilog, AXI4 / AXI4-Lite / AXI4-Stream), all run on the card
+**Examples**, all run on the card (own SystemVerilog with AXI interfaces; the IBERT example uses AMD's core)
 - Blinky with a clock frequency check.
 - GTY IBERT on both SFP lanes: 10.3125 and 25.0 Gb/s, BER below 1e-12.
 - JTAG-to-AXI4 memory-mapped bridge.
