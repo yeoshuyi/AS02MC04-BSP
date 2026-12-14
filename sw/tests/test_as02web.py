@@ -172,3 +172,96 @@ def test_body_must_be_a_json_object(client: Client, data: bytes) -> None:
 @pytest.mark.parametrize("body", [None, {}])
 def test_unknown_path_is_404(client: Client, body: dict | None) -> None:
     assert client.request("/api/nothing", body)[0] == 404
+
+
+def fake_sysfs(root: Path, address: str) -> Path:
+    """A sysfs PCI device directory with the files and values of the real card in a Gen3 x4 slot."""
+    d = root / address
+    d.mkdir(parents=True)
+    files = {
+        "vendor": "0x10ee", "device": "0x9038", "subsystem_vendor": "0x10ee", "subsystem_device": "0x0007",
+        "class": "0x058000", "current_link_speed": "8.0 GT/s PCIe", "current_link_width": "4",
+        "max_link_speed": "8.0 GT/s PCIe", "max_link_width": "8", "numa_node": "-1",
+        "resource": "0x00000000c8800000 0x00000000c880ffff 0x0000000000040200\n"
+                    "0x00000000c8810000 0x00000000c881ffff 0x0000000000040200\n"
+                    + "0x0000000000000000 0x0000000000000000 0x0000000000000000\n" * 11,
+    }
+    for name, text in files.items():
+        (d / name).write_text(text + "\n")
+    (root / "groups" / "12").mkdir(parents=True)
+    (d / "iommu_group").symlink_to(root / "groups" / "12")
+    (root / "drivers" / "vfio-pci").mkdir(parents=True)
+    (d / "driver").symlink_to(root / "drivers" / "vfio-pci")
+    return root
+
+
+@pytest.fixture
+def telemetry_client(tmp_path: Path) -> Iterator[Client]:
+    card = Card.open(mock=True)
+    sysfs = fake_sysfs(tmp_path, "0000:01:00.0")
+    server = as02web.make_server(card, "127.0.0.1", 0, TOKEN, sysfs=sysfs, pci_address="0000:01:00.0")
+    threading.Thread(target=server.serve_forever, daemon=True).start()
+    yield Client(f"http://127.0.0.1:{server.server_address[1]}")
+    server.shutdown()
+    server.server_close()
+    server.api.close()
+
+
+def test_telemetry_decodes_the_design_registers(telemetry_client: Client) -> None:
+    code, t = telemetry_client.request("/api/telemetry")
+    assert code == 200
+    regs = {r["name"]: r for r in t["registers"]}
+    assert regs["ID"]["value"] == 0x41533032 and regs["ID"]["decoded"] == "AS02"
+    assert regs["EXAMPLE"]["decoded"] == "PDMA"
+    assert regs["VERSION"]["decoded"] == "1.0"
+    assert regs["STATUS"]["decoded"] == "link up, MSI off"
+    assert t["clock_mhz"] > 0
+
+
+def test_telemetry_reads_the_dma_engine(telemetry_client: Client) -> None:
+    e = telemetry_client.request("/api/telemetry")[1]["engine"]
+    blocks = {b["offset"]: b for b in e["blocks"]}
+    assert blocks[0x0000]["name"] == "H2C channel 0" and blocks[0x0000]["identifier"] == 0x1FC00006
+    assert blocks[0x3000]["name"] == "Config" and blocks[0x3000]["version"] == 6
+    assert e["config"] == {"max_payload_bytes": 256, "max_read_request_bytes": 512, "system_id": 0x1234,
+                           "data_width_bits": 256}
+
+
+def test_telemetry_reports_sysmon_min_and_max(telemetry_client: Client) -> None:
+    s = telemetry_client.request("/api/telemetry")[1]["sysmon"]
+    # Codes recorded from a real card, converted with the UG580 transfer functions.
+    assert s["max"] == {"temperature_c": 32.8, "vccint_v": 0.864, "vccaux_v": 1.816, "vccbram_v": 0.864}
+    assert s["min"] == {"temperature_c": 26.2, "vccint_v": 0.844, "vccaux_v": 1.801, "vccbram_v": 0.844}
+
+
+def test_telemetry_reads_pci_details_from_sysfs(telemetry_client: Client) -> None:
+    t = telemetry_client.request("/api/telemetry")[1]
+    p = t["pci"]
+    assert p["address"] == "0000:01:00.0"
+    assert (p["vendor"], p["device"], p["class"]) == ("10ee", "9038", "058000")
+    assert p["link"] == {"speed": "8.0 GT/s PCIe", "width": 4, "max_speed": "8.0 GT/s PCIe", "max_width": 8}
+    assert (p["iommu_group"], p["driver"]) == ("12", "vfio-pci")
+    assert t["bars"] == [{"index": 0, "address": 0xC8800000, "size": 0x10000},
+                         {"index": 1, "address": 0xC8810000, "size": 0x10000}]
+
+
+def test_memory_map_places_blocks_at_their_bus_addresses(telemetry_client: Client) -> None:
+    rows = telemetry_client.request("/api/telemetry")[1]["memory_map"]
+    by_name = {r["name"]: r for r in rows}
+    assert by_name["SYSMON (DRP)"]["bar"] == 0 and by_name["SYSMON (DRP)"]["address"] == 0xC8801000
+    assert by_name["Config"]["bar"] == 1 and by_name["Config"]["address"] == 0xC8813000
+    assert by_name["UltraRAM"]["space"] == "DMA" and by_name["UltraRAM"]["size"] == 512 * 1024
+
+
+def test_mock_card_has_no_pci_details(client: Client) -> None:
+    t = client.request("/api/telemetry")[1]
+    assert t["pci"] is None and t["bars"] == []
+    assert {r["bar"] for r in t["memory_map"] if r["address"] is not None} == set()
+
+
+def test_sysfs_without_files_gives_empty_values(tmp_path: Path) -> None:
+    (tmp_path / "0000:01:00.0").mkdir()
+    p = as02web.read_pci(tmp_path, "0000:01:00.0")
+    assert p["vendor"] is None and p["subsystem"] is None and p["link"]["width"] is None
+    assert p["iommu_group"] is None and p["driver"] is None
+    assert as02web.read_bars(tmp_path, "0000:01:00.0") == []
