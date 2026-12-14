@@ -3,6 +3,7 @@
 """Tests of the web interface's HTTP API against the mock card."""
 from __future__ import annotations
 
+import gc
 import json
 import socket
 import sys
@@ -39,6 +40,14 @@ class Client:
         except urllib.error.HTTPError as e:
             status, raw, kind = e.code, e.read().decode(), e.headers.get("Content-Type", "")
         return status, json.loads(raw) if kind.startswith("application/json") else raw
+
+
+@pytest.fixture(autouse=True)
+def collect_tk_garbage() -> None:
+    # The GUI tests leave Tk variables in reference cycles. If a server thread ran the collection that
+    # frees them, Tcl would be called off the main thread, which stalls the request or aborts the
+    # process. Collect them here, on the main thread, before any server starts.
+    gc.collect()
 
 
 @pytest.fixture
