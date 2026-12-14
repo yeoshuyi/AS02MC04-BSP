@@ -81,7 +81,7 @@ make -C sw/as02dma && sw/as02dma/build/as02dma test    # after binding the card 
 ```bash
 make lint                    # Tcl syntax, generated files, links, SPDX headers, Verilator lint
 make sim                     # cocotb testbenches (needs the venv from docs/dependencies.md)
-make test-sw                 # host driver and GUI against a mock card
+make test-sw                 # host driver, GUI and web interface against a mock card
 ```
 
 ## Status
@@ -149,7 +149,7 @@ lib/tb/                   cocotb testbenches for lib/rtl
 sw/as02dma/               kernel-bypass (VFIO) driver and tool for the PCIe example
 sw/as02gui/               desktop GUI for the PCIe example
 sw/as02web/               browser interface for the PCIe example
-sw/tests/                 tests of the Python binding, tool and GUI against the mock card
+sw/tests/                 tests of the Python binding, tool, GUI and web interface (mock card)
 scripts/                  Vivado Tcl build, program and flash flows, helpers
 tests/                    non-destructive hardware tests and Python tests
 docs/                     guides, sources and hardware evidence

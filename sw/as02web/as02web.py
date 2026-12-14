@@ -27,6 +27,7 @@ sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "as02dma" / "pyt
 from as02dma import As02Error, Card, dma_throughput
 
 DMA_ROUNDS = 16
+MAX_BODY = 4096
 TEMP_LIMIT_C = 85.0
 
 PAGE = """<!DOCTYPE html>
@@ -69,6 +70,7 @@ PAGE = """<!DOCTYPE html>
 </section>
 <script>
 const token = new URLSearchParams(location.search).get("token") || "";
+history.replaceState(null, "", location.pathname);  // keep the token out of the address bar and history
 const LIMIT = __TEMP_LIMIT__;
 async function call(path, body) {
   const r = await fetch(path, {method: body ? "POST" : "GET", headers: {"X-Token": token,
@@ -82,7 +84,7 @@ const leds = [0, 1, 2, 3].map(i => {
   const box = document.createElement("input");
   box.type = "checkbox";
   box.onchange = () => call("/api/leds", {value: leds.reduce((v, b, n) => v | (b.checked << n), 0)})
-    .catch(e => $("error").textContent = "LEDs: " + e.message);
+    .catch(e => { box.checked = !box.checked; $("error").textContent = "LEDs: " + e.message; });
   const label = document.createElement("label");
   label.append(box, " LED " + i);
   $("leds").append(label);
@@ -134,6 +136,12 @@ class Api:
         self.card = card
         self.lock = threading.Lock()
 
+    def close(self) -> None:
+        # Handler threads are daemons that server_close() does not wait for: take the lock so a
+        # DMA still running in one of them is not left with a freed card handle.
+        with self.lock:
+            self.card.close()
+
     def status(self) -> dict:
         with self.lock:
             version = self.card.read32(Card.REG_VERSION)
@@ -179,10 +187,15 @@ def int_field(body: dict, key: str, lo: int, hi: int) -> int:
     return value
 
 
-def make_server(card: Card, host: str, port: int, token: str) -> ThreadingHTTPServer:
+class Server(ThreadingHTTPServer):
+    api: Api
+
+
+def make_server(card: Card, host: str, port: int, token: str) -> Server:
     api = Api(card)
 
     class Handler(BaseHTTPRequestHandler):
+        timeout = 10  # seconds; a client that never finishes its request cannot hold a thread
         def do_GET(self) -> None:
             path = urlsplit(self.path).path
             if not self._authorised():
@@ -203,8 +216,7 @@ def make_server(card: Card, host: str, port: int, token: str) -> ThreadingHTTPSe
                 self._json(HTTPStatus.FORBIDDEN, {"error": "missing or wrong token"})
                 return
             try:
-                length = int(self.headers.get("Content-Length") or 0)
-                body = json.loads(self.rfile.read(min(length, 4096)) or b"{}")
+                body = json.loads(self._read_body() or b"{}")
                 if not isinstance(body, dict):
                     raise BadRequest("body must be a JSON object")
                 if path == "/api/leds":
@@ -217,6 +229,16 @@ def make_server(card: Card, host: str, port: int, token: str) -> ThreadingHTTPSe
                 self._json(HTTPStatus.BAD_REQUEST, {"error": str(e)})
             except As02Error as e:
                 self._json(HTTPStatus.SERVICE_UNAVAILABLE, {"error": str(e)})
+
+        def _read_body(self) -> bytes:
+            text = self.headers.get("Content-Length") or "0"
+            if not text.isdigit() or int(text) > MAX_BODY:
+                raise BadRequest(f"Content-Length must be a number up to {MAX_BODY}")
+            return self.rfile.read(int(text))
+
+        def log_message(self, format: str, *args: object) -> None:
+            # The default log line includes the query string, which carries the token.
+            sys.stderr.write(f"{self.address_string()} {self.command} {urlsplit(self.path).path}\n")
 
         def _authorised(self) -> bool:
             # Header for API calls, query string so the page itself can be opened from a link.
@@ -231,13 +253,16 @@ def make_server(card: Card, host: str, port: int, token: str) -> ThreadingHTTPSe
             self.send_header("Content-Type", kind)
             self.send_header("Content-Length", str(len(data)))
             self.send_header("Cache-Control", "no-store")
+            self.send_header("Referrer-Policy", "no-referrer")
             self.end_headers()
             self.wfile.write(data)
 
-    return ThreadingHTTPServer((host, port), Handler)
+    server = Server((host, port), Handler)
+    server.api = api
+    return server
 
 
-def main(argv: list[str] | None = None, serve: bool = True) -> ThreadingHTTPServer | int:
+def main(argv: list[str] | None = None, serve: bool = True) -> Server | int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     parser.add_argument("--device", help="PCI address, e.g. 0000:01:00.0 (default: first card)")
     parser.add_argument("--mock", action="store_true", help="use the in-memory model of the card")
@@ -263,7 +288,7 @@ def main(argv: list[str] | None = None, serve: bool = True) -> ThreadingHTTPServ
         pass
     finally:
         server.server_close()
-        card.close()
+        server.api.close()
     return 0
 
 

@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import json
+import socket
 import sys
 import threading
 import urllib.error
@@ -120,8 +121,45 @@ def test_page_is_served_with_the_token(client: Client) -> None:
 
 def test_main_parses_arguments_and_prints_the_url(capsys: pytest.CaptureFixture[str]) -> None:
     server = as02web.main(["--mock", "--port", "0", "--token", "abc"], serve=False)
+    assert isinstance(server, as02web.Server)
     try:
         port = server.server_address[1]
         assert f"http://127.0.0.1:{port}/?token=abc" in capsys.readouterr().out
     finally:
         server.server_close()
+        server.api.close()
+
+
+def raw_post(base: str, path: str, length: str, body: bytes = b"") -> int:
+    """POST with a hand-written Content-Length; returns the status, or 0 if none came within 3 s."""
+    host, port = base.removeprefix("http://").split(":")
+    with socket.create_connection((host, int(port)), timeout=3) as s:
+        s.sendall(f"POST {path} HTTP/1.1\r\nHost: x\r\nX-Token: {TOKEN}\r\nContent-Length: {length}\r\n\r\n".encode()
+                  + body)
+        try:
+            return int(s.recv(64).split()[1])
+        except (TimeoutError, IndexError):
+            return 0
+
+
+@pytest.mark.parametrize("length", ["abc", "-1", "5000"])
+def test_bad_content_length_is_refused(client: Client, length: str) -> None:
+    assert raw_post(client.base, "/api/leds", length, b'{"value": 1}') == 400
+    assert client.request("/api/status")[1]["leds"] == 0
+
+
+@pytest.mark.parametrize("path, body", [("/api/leds", {"value": 3}), ("/api/dma", {"bytes": 4096})])
+@pytest.mark.parametrize("token", [None, "wrong"])
+def test_hardware_writes_need_the_token(client: Client, path: str, body: dict, token: str | None) -> None:
+    assert client.request(path, body, token=token)[0] == 403
+    assert client.request("/api/status")[1]["leds"] == 0
+
+
+@pytest.mark.parametrize("data", [b"not json", b"[1, 2]"])
+def test_body_must_be_a_json_object(client: Client, data: bytes) -> None:
+    assert raw_post(client.base, "/api/leds", str(len(data)), data) == 400
+
+
+@pytest.mark.parametrize("body", [None, {}])
+def test_unknown_path_is_404(client: Client, body: dict | None) -> None:
+    assert client.request("/api/nothing", body)[0] == 404
