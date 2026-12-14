@@ -11,7 +11,7 @@ cross-checked and cited, and nothing is copied verbatim unless the licence allow
 
 | Key | Source | Licence | How it is used here |
 |-----|--------|---------|---------------------|
-| `taxi` | [fpganinja/taxi](https://github.com/fpganinja/taxi), `src/cndm/board/AS02MC04/fpga/syn/*.xdc`, by Alex Forencich | CERN-OHL-S-2.0 | Reference only: pin facts, board designators (DS2–DS9, SW1, Y1/Y2, U4/U10/U12), I2C device map, PCIe quad selection. No files are copied. |
+| `taxi` | [fpganinja/taxi](https://github.com/fpganinja/taxi), `src/cndm/board/AS02MC04/fpga/syn/*.xdc`, by Alex Forencich | CERN-OHL-S-2.0 | Reference only: pin facts, board designators (DS2-DS9, SW1, Y1/Y2, U4/U10/U12), I2C device map, PCIe quad selection. No files are copied. |
 | `tifer` | [TiferKing/as02mc04_hack](https://github.com/TiferKing/as02mc04_hack) ([Hello-FPGA fork](https://github.com/Hello-FPGA/as02mc04_hack), [GitCode mirror](https://gitcode.com/zcttxxr/as02mc04_hack)), Vivado board files `part0_pins.xml` | MIT, © 2025 Tifer King | Pin facts and signal names. The I/O standards it gives (LVCMOS18) disagree with all other sources; see [pinout.md](pinout.md). |
 | `chester` | [Chester Gillon, "Notes about Alibaba Cloud AS02MC04 NIC Card"](https://gist.github.com/Chester-Gillon/765d6286b1c34c7dc26a7b4c4dd0c48c), constraints mirrored in [dkozel/Alibaba-Cloud-FPGA](https://github.com/dkozel/Alibaba-Cloud-FPGA/tree/main/external-docs/Chester-Gillon) | not stated | Facts only: clock pins, LEDs, QSPI flash part, PCIe enumeration behaviour, speed grade from DNA. |
 | `cupiad` | [Cupiad/Alibaba-AS02MC04](https://github.com/Cupiad/Alibaba-AS02MC04) | none | Facts only. Its XDC has every line commented out, so it is not counted towards "agreed". |

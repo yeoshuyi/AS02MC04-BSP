@@ -31,7 +31,7 @@ Resources reported by Vivado for `xcku3p-ffvb676-1-e`:
 | UltraRAM | 48 × 288 Kb (13.5 Mb) | 4K × 72, synchronous only (UG573) |
 | DSP slices | 1,368 DSP48E2 | 27 × 18 multiplier, pre-adder, 48-bit ALU (UG579) |
 | Clocking | 4 MMCM, 8 PLL, 112 BUFGCE | 16 clock regions, 4 × 4 (UG572) |
-| Transceivers | 16 GTY in quads 224–227 | |
+| Transceivers | 16 GTY in quads 224-227 | |
 | Hard blocks | 1 PCIE40E4 (Gen3 x16), 1 CMACE4 (100G Ethernet), SYSMONE4 | |
 
 It is a **single die**: there are no SLR crossings, so the SLR-related advice in UG949 (Laguna registers,
@@ -73,7 +73,7 @@ resets. An asynchronous reset therefore keeps registers out of those blocks and 
 
 **Mind the control sets.** Flip-flops packed together share their clock, set/reset and clock enable. A
 CLB has two clocks and two set/resets (one each per 8 flip-flops) and four clock enables (UG574; the
-device model shows pins `CLK1/2`, `SRST1/2` and `CKEN1–4` on every slice). Many small groups
+device model shows pins `CLK1/2`, `SRST1/2` and `CKEN1-4` on every slice). Many small groups
 with unique enable or reset signals waste flip-flops and make placement harder. Check with
 `report_control_sets -verbose`, and see the control-set guidelines in UG949. Avoid mixing synchronous and asynchronous resets on one signal, and avoid gating
 enables per bit.
@@ -163,7 +163,7 @@ Two catches:
 
 ## Clocking
 
-- **MMCMs and PLLs are all in the left column (X0Y0–X0Y3), next to the HP banks.** The 100 MHz board clock
+- **MMCMs and PLLs are all in the left column (X0Y0-X0Y3), next to the HP banks.** The 100 MHz board clock
   (E18/D18) is in HP bank 67, clock region X0Y3, so it can drive an MMCM on dedicated routing. Clocks
   entering on the 3.3 V HD banks (86, 87) are in column X1, which has no MMCM or PLL. Use them only for
   slow signals.
@@ -182,9 +182,9 @@ Two catches:
 
 | Bank | Type | VCCO | Clock region | What it can do | Used for |
 |---|---|---|---|---|---|
-| 64–66 | HP | – | X0Y0–X0Y2 | – | nothing known on this board |
+| 64-66 | HP | - | X0Y0-X0Y2 | - | nothing known on this board |
 | 67 | HP | 1.8 V | X0Y3 | LVDS in/out, bit slices (IDELAY/ODELAY, serdes), DCI | 100 MHz LVDS clock, `onewire` |
-| 84 | HD | – | X1Y0 | – | nothing known on this board |
+| 84 | HD | - | X1Y0 | - | nothing known on this board |
 | 86, 87 | HD | 3.3 V | X1Y2, X1Y3 | single-ended LVCMOS, simple IDDR/ODDR, differential *inputs* only | LEDs, button, I2C, SFP sideband, PERST# |
 
 HD banks have no bit slices, no IDELAY/ODELAY and no differential output buffer (checked in the device
@@ -200,7 +200,7 @@ unconnected pins are pulled up (`config.xdc`).
 - **The 100G CMAC hard block** sits in clock region X3Y3 next to quad 227. It needs four lanes (CAUI-4),
   and only two reach the cages, so it is of no use on this board. Use soft MACs for 10G/25G, like
   [`examples/eth_sfp`](../examples/eth_sfp).
-- **PCIe** is a single PCIE40E4 in X3Y0, with lanes on quads 224–225 in reversed order
+- **PCIe** is a single PCIE40E4 in X3Y0, with lanes on quads 224-225 in reversed order
   ([`examples/pcie_dma`](../examples/pcie_dma)). Its user clock is 250 MHz at Gen3 x8, so pipeline the user
   logic for that.
 - **SYSMON** watches temperature and supplies, and every BSP bitstream enables over-temperature shutdown.
