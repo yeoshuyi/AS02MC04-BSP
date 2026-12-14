@@ -81,8 +81,10 @@ loopback and polarity, block lock and SFP status, and frame counters per cage. T
 [`sw/as02web`](../../sw/as02web) uses it for a loopback self-test and for a test against a NIC in the
 host. Measured with an Intel X520 on SFP0 ([log](../../docs/evidence/pcie_eth_x520.log)):
 
-- Loopback on both cages at 60, 1514 and 9000-byte frames: every frame received intact at line rate.
-- Card to X520 at 1514 and 9000 bytes: every frame counted by the NIC, no errors. At 60 bytes (14.9 M
+- Loopback on both cages at 60, 1514 and 9000-byte frames: every frame received intact, at 10.0 Gb/s on
+  the wire for 1514 and 9000 bytes and 9.5 Gb/s for 60 bytes (the MAC starts each frame on an 8-byte
+  boundary, which costs 4 bytes per minimum-size frame).
+- Card to X520 at 1514 and 9000 bytes: every frame counted by the NIC, no errors. At 60 bytes (14.2 M
   frames/s) the X520 in a virtual machine drops frames without counting them, so that size cannot be
   checked this way.
 - X520 to card: 100,000 frames at each size, all received good.

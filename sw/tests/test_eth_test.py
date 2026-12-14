@@ -283,8 +283,8 @@ def test_loopback_verdict() -> None:
     assert not eth_test.loopback_passes(0, 0, 0, 0, False)
     assert not eth_test.loopback_passes(1000, 999, 0, 0, False)
     assert not eth_test.loopback_passes(1000, 1000, 1, 0, False)
-    # Measured: the first loopback run after a host sent frames resyncs the checker once, with no frame lost.
-    assert eth_test.loopback_passes(28411875, 28411875, 0, 1, False)
+    # Logged on the card: the first loopback run after a host sent frames resyncs the checker once, no frame lost.
+    assert eth_test.loopback_passes(28410675, 28410675, 0, 1, False)
     assert not eth_test.loopback_passes(1000, 1000, 0, 2, False)
     assert not eth_test.loopback_passes(1000, 1000, 0, 0, True)
 
@@ -306,10 +306,10 @@ def test_fpga_to_nic_verdict() -> None:
 
 
 def test_frames_the_nic_lost_without_counting_are_reported() -> None:
-    # Measured on an X520 in a VM with 60-byte frames at line rate: no errors, but 7.6 M frames unaccounted.
-    seen = nic_stats(rx_packets=13324566, rx_missed_errors=21720339)
-    assert not eth_test.fpga_to_nic_passes(42614832, seen)
-    assert eth_test.nic_uncounted(42614832, seen) == 7569927
+    # Logged with an X520 in a VM and 60-byte frames: no errors, but 7.4 M frames unaccounted.
+    seen = nic_stats(rx_packets=13910865, rx_missed_errors=21306536)
+    assert not eth_test.fpga_to_nic_passes(42614721, seen)
+    assert eth_test.nic_uncounted(42614721, seen) == 7397320
     assert eth_test.nic_uncounted(1000, nic_stats()) == 0
 
 
@@ -391,3 +391,39 @@ def test_interfaces_in_use_reads_addresses_and_bridges(monkeypatch: pytest.Monke
     ])
     monkeypatch.setattr(eth_test.subprocess, "run", lambda *a, **k: subprocess.CompletedProcess(a, 0, out, ""))
     assert INTERFACES_IN_USE() == {"lo", "eth0", "enp1s0", "eno2"}
+
+
+def test_peer_test_restores_every_nic_setting_when_a_step_fails(setup: Setup,
+                                                                 monkeypatch: pytest.MonkeyPatch) -> None:
+    nic = FakeNic(setup.card)
+    use_fake_nic(setup, nic, monkeypatch)
+
+    def fail_send(count: int, length: int) -> None:
+        raise OSError("send failed")
+
+    def fail_down(up: bool) -> None:
+        nic.up = up
+        nic.events.append(("up", up))
+        if not up:
+            raise OSError("link down failed")
+
+    nic.send_frames, nic.set_up = fail_send, fail_down
+    with pytest.raises(OSError):
+        setup.server.api.eth.peer_test(0, "ens16f0", 1, 9000, 10)
+    # Even with the first restore failing, the MTU and IPv6 settings come back.
+    assert nic.events[-3:] == [("up", False), ("mtu", 1500), ("ipv6_off", False)]
+    assert setup.card.read32(CTRL) == 0
+
+
+def test_interfaces_under_a_vlan_are_not_offered(tmp_path: Path) -> None:
+    net = make_net(tmp_path)
+    (net / "ens16f0" / "upper_ens16f0.100").symlink_to(tmp_path)
+    assert eth_test.physical_nics(net) == ["ens16f1"]
+
+
+def test_ip_failure_is_reported_as_an_os_error(monkeypatch: pytest.MonkeyPatch) -> None:
+    def fail(*args: object, **kwargs: object) -> None:
+        raise subprocess.CalledProcessError(1, "ip", stderr="no netlink")
+    monkeypatch.setattr(eth_test.subprocess, "run", fail)
+    with pytest.raises(OSError, match="no netlink"):
+        INTERFACES_IN_USE()

@@ -66,7 +66,7 @@ static uint32_t mock_eth_read(struct mock *m, uint32_t addr)
     const uint32_t reg = addr & 0xFC;   // the block decodes address bits 7:2 only
     switch (reg) {
     case 0x00: return AS02_ID;
-    case 0x04: return 0x00010001;
+    case 0x04: return 0x00010000;   // eth_sfp_regs keeps its own version
     case 0x08: return 0x45313047;       // "E10G"
     case 0x0C: return m->eth_scratch;
     case 0x10: return m->eth_ctrl;

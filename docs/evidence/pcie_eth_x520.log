@@ -159,3 +159,15 @@
 
 ## loopback_test port 1 frame_len 9000 seconds 2
 {"pass": true, "tx_frames": 277054, "rx_ok": 277054, "rx_bad": 0, "rx_seq_err": 0, "block_lock_lost": false, "seconds": 2, "frame_len": 9000, "gbps": 10.0}
+
+## ens16f0 after all tests: admin state, MTU, disable_ipv6 (before the tests: DOWN, 1500, 0)
+DOWN 1500 0
+
+## as02dma test (same bitstream)
+ok    identity (AS02 / pcie_dma)
+ok    scratch register
+ok    link up
+ok    SYSMON in range
+ok    DMA write and read back 512 KiB
+ok    unaligned and random-length DMA
+PASS: as02dma self-test on 0000:00:11.0 (no-IOMMU)

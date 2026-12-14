@@ -14,7 +14,7 @@ import subprocess
 import sys
 import time
 from collections.abc import Callable, Iterator
-from contextlib import contextmanager
+from contextlib import ExitStack, contextmanager
 from pathlib import Path
 
 sys.path.insert(0, str(Path(__file__).resolve().parent.parent / "as02dma" / "python"))
@@ -76,7 +76,7 @@ def loopback_passes(tx: int, rx_ok: int, rx_bad: int, rx_seq_err: int, lock_lost
 
 def nic_uncounted(tx: int, nic: dict[str, int]) -> int:
     """Frames the NIC neither received nor counted as missed. An X520 in a virtual machine loses some of
-    the 14.9 M frames/s of minimum-size traffic this way, with no error counted."""
+    the 14.2 M frames/s of minimum-size traffic this way, with no error counted."""
     return tx - nic["rx_packets"] - nic["rx_missed_errors"]
 
 
@@ -98,7 +98,10 @@ def counter_delta(after: dict[str, int], before: dict[str, int]) -> dict[str, in
 def interfaces_in_use() -> set[str]:
     """Interfaces that carry an IPv4 or non-link-local IPv6 address, or belong to a bridge or bond.
     A test on one of those would flood its network with broadcast frames."""
-    out = subprocess.run(["ip", "-j", "addr", "show"], capture_output=True, text=True, check=True).stdout
+    try:
+        out = subprocess.run(["ip", "-j", "addr", "show"], capture_output=True, text=True, check=True).stdout
+    except subprocess.CalledProcessError as e:
+        raise OSError(f"ip addr show failed: {e.stderr.strip()}") from e
     used = set()
     for iface in json.loads(out):
         addrs = iface.get("addr_info", [])
@@ -111,13 +114,13 @@ def interfaces_in_use() -> set[str]:
 def physical_nics(root: Path = NET_SYSFS, exclude_pci: str | None = None,
                   in_use: Callable[[], set[str]] | None = None) -> list[str]:
     """Interfaces the peer test may use: backed by a bus device, not the card itself, and not carrying
-    host traffic (see interfaces_in_use)."""
+    host traffic (see interfaces_in_use), also not through a VLAN or macvlan stacked on them (upper_*)."""
     busy = (in_use or interfaces_in_use)()
     names = []
     for entry in sorted(root.iterdir()):
         device = entry / "device"
         if (device.is_symlink() and os.path.basename(os.readlink(device)) != exclude_pci
-                and entry.name not in busy):
+                and entry.name not in busy and not any(entry.glob("upper_*"))):
             names.append(entry.name)
     return names
 
@@ -343,21 +346,18 @@ class EthPorts:
         """The NIC up, without IPv6 so nothing but test frames reaches the checker, and with an MTU that
         fits the test frames. Undone afterwards."""
         was_up, ipv6_off, mtu = nic.is_up(), nic.ipv6_disabled(), nic.mtu()
-        try:
+        # Each change registers its own undo, so one failing restore does not skip the others.
+        with ExitStack() as undo:
             if ipv6_off is False:
                 nic.set_ipv6_disabled(True)
+                undo.callback(nic.set_ipv6_disabled, False)
             if mtu < frame_len - ETH_HEADER:
                 nic.set_mtu(frame_len - ETH_HEADER)
+                undo.callback(nic.set_mtu, mtu)
             if not was_up:
                 nic.set_up(True)
+                undo.callback(nic.set_up, False)
             yield
-        finally:
-            if not was_up:
-                nic.set_up(False)
-            if mtu < frame_len - ETH_HEADER:
-                nic.set_mtu(mtu)
-            if ipv6_off is False:
-                nic.set_ipv6_disabled(False)
 
     def peer_test(self, port: int, interface: str, seconds: int, frame_len: int, count: int) -> dict:
         self._require()
