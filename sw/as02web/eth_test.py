@@ -66,13 +66,25 @@ def line_rate_gbps(frames: int, frame_len: int, seconds: float) -> float:
 
 
 def loopback_passes(tx: int, rx_ok: int, rx_bad: int, rx_seq_err: int, lock_lost: bool) -> bool:
-    return tx > 0 and rx_ok == tx and rx_bad == 0 and rx_seq_err == 0 and not lock_lost
+    # The checker keeps the sequence number of the last good frame it saw, which may come from another
+    # sender (a host NIC), so the first frame of a run can cost one sequence error. rx_ok == tx still
+    # catches any lost frame.
+    return tx > 0 and rx_ok == tx and rx_bad == 0 and rx_seq_err <= 1 and not lock_lost
+
+
+NIC_ERRORS = ("rx_crc_errors", "rx_errors", "rx_length_errors", "rx_over_errors", "rx_fifo_errors", "rx_frame_errors")
+ETH_HEADER = 14   # bytes of a frame that the MTU does not count
+
+
+def nic_uncounted(tx: int, nic: dict[str, int]) -> int:
+    """Frames the NIC neither received nor counted as missed. An X520 in a virtual machine loses some of
+    the 14.9 M frames/s of minimum-size traffic this way, with no error counted."""
+    return tx - nic["rx_packets"] - nic["rx_missed_errors"]
 
 
 def fpga_to_nic_passes(tx: int, nic: dict[str, int]) -> bool:
     # The NIC counts a frame it received even when the host then drops it, so received plus missed must add up.
-    return (tx > 0 and nic["rx_crc_errors"] == 0 and nic["rx_errors"] == 0
-            and nic["rx_packets"] + nic["rx_missed_errors"] == tx)
+    return tx > 0 and all(nic[e] == 0 for e in NIC_ERRORS) and nic_uncounted(tx, nic) == 0
 
 
 def nic_to_fpga_passes(count: int, rx_ok: int, rx_bad: int, rx_seq_err: int) -> bool:
@@ -116,7 +128,7 @@ class Nic:
     """One host network interface, through sysfs. Everything else the tests need is a method here so a
     fake can stand in for it."""
 
-    STAT_FILES = ("rx_packets", "rx_crc_errors", "rx_errors", "rx_missed_errors", "rx_dropped")
+    STAT_FILES = ("rx_packets", "rx_missed_errors", "rx_dropped", *NIC_ERRORS)
 
     def __init__(self, name: str, sysfs: Path = NET_SYSFS, ipv6_conf: Path = IPV6_CONF) -> None:
         self.name = name
@@ -151,6 +163,15 @@ class Nic:
                                 capture_output=True, text=True, check=False)
         if result.returncode:
             raise OSError(f"ip link set {self.name} failed: {result.stderr.strip()}")
+
+    def mtu(self) -> int:
+        return int(self._text("mtu"))
+
+    def set_mtu(self, mtu: int) -> None:
+        result = subprocess.run(["ip", "link", "set", "dev", self.name, "mtu", str(mtu)],
+                                capture_output=True, text=True, check=False)
+        if result.returncode:
+            raise OSError(f"ip link set {self.name} mtu {mtu} failed: {result.stderr.strip()}")
 
     def ipv6_disabled(self) -> bool | None:
         """None when the kernel has no IPv6 setting for the interface."""
@@ -320,18 +341,23 @@ class EthPorts:
                 "gbps": round(line_rate_gbps(d["tx_frames"], frame_len, elapsed), 3)}
 
     @contextmanager
-    def _nic_state(self, nic: Nic) -> Iterator[None]:
-        """The NIC up and without IPv6, so nothing but test frames reaches the checker. Undone afterwards."""
-        was_up, ipv6_off = nic.is_up(), nic.ipv6_disabled()
+    def _nic_state(self, nic: Nic, frame_len: int) -> Iterator[None]:
+        """The NIC up, without IPv6 so nothing but test frames reaches the checker, and with an MTU that
+        fits the test frames. Undone afterwards."""
+        was_up, ipv6_off, mtu = nic.is_up(), nic.ipv6_disabled(), nic.mtu()
         try:
             if ipv6_off is False:
                 nic.set_ipv6_disabled(True)
+            if mtu < frame_len - ETH_HEADER:
+                nic.set_mtu(frame_len - ETH_HEADER)
             if not was_up:
                 nic.set_up(True)
             yield
         finally:
             if not was_up:
                 nic.set_up(False)
+            if mtu < frame_len - ETH_HEADER:
+                nic.set_mtu(mtu)
             if ipv6_off is False:
                 nic.set_ipv6_disabled(False)
 
@@ -340,7 +366,7 @@ class EthPorts:
         check_port(port)
         check_frame_len(frame_len)
         nic = self.open_nic(interface)
-        with self._nic_state(nic), self._card_state(port, frame_len, LOOPBACK_MODES["off"]) as ctrl:
+        with self._nic_state(nic, frame_len), self._card_state(port, frame_len, LOOPBACK_MODES["off"]) as ctrl:
             if not self._wait(lambda: self._block_lock(port) and nic.carrier(), self.peer_wait_s):
                 return {"pass": False, "message": f"no link within {self.peer_wait_s:g} s: FPGA block lock "
                         f"{'yes' if self._block_lock(port) else 'no'}, {interface} carrier "
@@ -357,8 +383,13 @@ class EthPorts:
         time.sleep(SETTLE_AFTER_FRAMES_S)
         tx = (self._counters(port)["tx_frames"] - tx_before) & 0xFFFFFFFF
         seen = counter_delta(nic.stats(), nic_before)
-        return {"pass": fpga_to_nic_passes(tx, seen) and not lock_lost, "tx_frames": tx,
-                "block_lock_lost": lock_lost, **{"nic_" + k: v for k, v in seen.items()}}
+        result = {"pass": fpga_to_nic_passes(tx, seen) and not lock_lost, "tx_frames": tx,
+                  "block_lock_lost": lock_lost, "nic_uncounted": nic_uncounted(tx, seen),
+                  **{"nic_" + k: v for k, v in seen.items()}}
+        if result["nic_uncounted"] and not any(seen[e] for e in NIC_ERRORS):
+            result["message"] = (f"the NIC lost {result['nic_uncounted']} frames without counting them or any "
+                                 "error: it cannot keep up at this frame rate, so this run does not test the link")
+        return result
 
     def _nic_to_fpga(self, port: int, nic: Nic, frame_len: int, count: int) -> dict:
         before = self._counters(port)

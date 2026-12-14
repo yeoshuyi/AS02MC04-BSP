@@ -37,8 +37,9 @@ def no_host_interfaces_in_use(monkeypatch: pytest.MonkeyPatch) -> None:
 class FakeNic:
     """A host NIC cabled to port 0. It counts as received every frame the FPGA sent, like a healthy link."""
 
-    def __init__(self, card: Card, up: bool = False, ipv6_off: bool = False, carrier: bool = True) -> None:
-        self.card, self.up, self.ipv6_off, self._carrier = card, up, ipv6_off, carrier
+    def __init__(self, card: Card, up: bool = False, ipv6_off: bool = False, carrier: bool = True,
+                 mtu: int = 1500) -> None:
+        self.card, self.up, self.ipv6_off, self._carrier, self._mtu = card, up, ipv6_off, carrier, mtu
         self.events: list[tuple[str, bool]] = []
         self.sent: list[tuple[int, int]] = []
         self.first_tx: int | None = None
@@ -60,12 +61,18 @@ class FakeNic:
         self.ipv6_off = disabled
         self.events.append(("ipv6_off", disabled))
 
+    def mtu(self) -> int:
+        return self._mtu
+
+    def set_mtu(self, mtu: int) -> None:
+        self._mtu = mtu
+        self.events.append(("mtu", mtu))
+
     def stats(self) -> dict[str, int]:
         tx = self.card.read32(TX_FRAMES0)   # the generator is off whenever the test reads the NIC
         if self.first_tx is None:
             self.first_tx = tx
-        return {"rx_packets": tx - self.first_tx, "rx_crc_errors": 0, "rx_errors": 0, "rx_missed_errors": 0,
-                "rx_dropped": 0}
+        return {**dict.fromkeys(eth_test.Nic.STAT_FILES, 0), "rx_packets": tx - self.first_tx}
 
     def send_frames(self, count: int, length: int) -> None:
         self.sent.append((count, length))
@@ -191,6 +198,11 @@ def force_block_lock(monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setattr(eth_test.EthPorts, "_block_lock", lambda self, port: bool(self._read(0x18) or True))
 
 
+def use_fake_nic(setup: Setup, nic: FakeNic, monkeypatch: pytest.MonkeyPatch) -> None:
+    force_block_lock(monkeypatch)
+    setup.server.api.eth.open_nic = lambda name: nic
+
+
 def test_peer_test_restores_the_nic_and_reports_both_directions(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> None:
     # The mock cannot receive host frames, so only the FPGA to NIC direction can pass.
     force_block_lock(monkeypatch)
@@ -264,12 +276,14 @@ def test_loopback_verdict() -> None:
     assert not eth_test.loopback_passes(0, 0, 0, 0, False)
     assert not eth_test.loopback_passes(1000, 999, 0, 0, False)
     assert not eth_test.loopback_passes(1000, 1000, 1, 0, False)
-    assert not eth_test.loopback_passes(1000, 1000, 0, 1, False)
+    # Measured: the first loopback run after a host sent frames resyncs the checker once, with no frame lost.
+    assert eth_test.loopback_passes(28411875, 28411875, 0, 1, False)
+    assert not eth_test.loopback_passes(1000, 1000, 0, 2, False)
     assert not eth_test.loopback_passes(1000, 1000, 0, 0, True)
 
 
 def nic_stats(**change: int) -> dict[str, int]:
-    return {"rx_packets": 1000, "rx_crc_errors": 0, "rx_errors": 0, "rx_missed_errors": 0, "rx_dropped": 0, **change}
+    return {**dict.fromkeys(eth_test.Nic.STAT_FILES, 0), "rx_packets": 1000, **change}
 
 
 def test_fpga_to_nic_verdict() -> None:
@@ -280,6 +294,34 @@ def test_fpga_to_nic_verdict() -> None:
     assert not eth_test.fpga_to_nic_passes(1000, nic_stats(rx_crc_errors=1))
     assert not eth_test.fpga_to_nic_passes(1000, nic_stats(rx_errors=1))
     assert not eth_test.fpga_to_nic_passes(0, nic_stats(rx_packets=0))
+    for error in ("rx_length_errors", "rx_over_errors", "rx_fifo_errors", "rx_frame_errors"):
+        assert not eth_test.fpga_to_nic_passes(1000, nic_stats(**{error: 1}))
+
+
+def test_frames_the_nic_lost_without_counting_are_reported() -> None:
+    # Measured on an X520 in a VM with 60-byte frames at line rate: no errors, but 7.6 M frames unaccounted.
+    seen = nic_stats(rx_packets=13324566, rx_missed_errors=21720339)
+    assert not eth_test.fpga_to_nic_passes(42614832, seen)
+    assert eth_test.nic_uncounted(42614832, seen) == 7569927
+    assert eth_test.nic_uncounted(1000, nic_stats()) == 0
+
+
+def test_peer_test_raises_the_mtu_for_jumbo_frames_and_restores_it(setup: Setup,
+                                                                   monkeypatch: pytest.MonkeyPatch) -> None:
+    nic = FakeNic(setup.card)
+    use_fake_nic(setup, nic, monkeypatch)
+    setup.request("/api/ethernet/peer_test", {"port": 0, "interface": "ens16f0", "seconds": 1, "frame_len": 9000,
+                                              "count": 10})
+    assert ("mtu", 8986) in nic.events and nic.mtu() == 1500   # 9000 - 14 bytes of header, then restored
+    assert nic.sent == [(10, 9000)]
+
+
+def test_peer_test_keeps_the_mtu_when_frames_fit(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> None:
+    nic = FakeNic(setup.card)
+    use_fake_nic(setup, nic, monkeypatch)
+    setup.request("/api/ethernet/peer_test", {"port": 0, "interface": "ens16f0", "seconds": 1, "frame_len": 1514,
+                                              "count": 10})
+    assert not [e for e in nic.events if e[0] == "mtu"]
 
 
 def test_nic_to_fpga_verdict() -> None:
@@ -304,7 +346,9 @@ def test_nic_reads_sysfs(tmp_path: Path) -> None:
     (conf / "ens16f0").mkdir(parents=True)
     files = {"address": "02:00:00:aa:bb:cc\n", "carrier": "1\n", "flags": "0x1003\n",
              "statistics/rx_packets": "7\n", "statistics/rx_crc_errors": "1\n", "statistics/rx_errors": "2\n",
-             "statistics/rx_missed_errors": "3\n", "statistics/rx_dropped": "4\n"}
+             "statistics/rx_missed_errors": "3\n", "statistics/rx_dropped": "4\n",
+             "statistics/rx_length_errors": "5\n", "statistics/rx_over_errors": "6\n",
+             "statistics/rx_fifo_errors": "8\n", "statistics/rx_frame_errors": "9\n", "mtu": "1500\n"}
     (net / "ens16f0" / "statistics").mkdir()
     for name, text in files.items():
         (net / "ens16f0" / name).write_text(text)
@@ -313,7 +357,9 @@ def test_nic_reads_sysfs(tmp_path: Path) -> None:
     assert nic.address() == bytes.fromhex("020000aabbcc")
     assert nic.carrier() is True and nic.is_up() is True
     assert nic.stats() == {"rx_packets": 7, "rx_crc_errors": 1, "rx_errors": 2, "rx_missed_errors": 3,
-                           "rx_dropped": 4}
+                           "rx_dropped": 4, "rx_length_errors": 5, "rx_over_errors": 6, "rx_fifo_errors": 8,
+                           "rx_frame_errors": 9}
+    assert nic.mtu() == 1500
     assert nic.ipv6_disabled() is False
     nic.set_ipv6_disabled(True)
     assert nic.ipv6_disabled() is True

@@ -1,15 +1,17 @@
 <!-- SPDX-License-Identifier: MIT -->
-# pcie_dma: PCIe Gen3 x8 DMA to on-chip memory
+# pcie_dma: PCIe Gen3 x8 DMA to on-chip memory, with 10G Ethernet test ports
 
 A PCIe endpoint built on AMD's DMA/Bridge Subsystem for PCI Express (XDMA). The host moves data into and
-out of 512 KiB of UltraRAM through the DMA engine, and reaches a register block and SYSMON through BAR 0.
+out of 512 KiB of UltraRAM through the DMA engine, and reaches a register block, SYSMON and two 10GBASE-R Ethernet test ports (one per SFP cage) through
+BAR 0.
 The card enumerates as `10ee:9038`, so AMD's open-source [dma_ip_drivers] XDMA driver binds to it
 without changes.
 
 ```
  PCIe Gen3 x8 ─▶ xdma_0 ─AXI4 256-bit @ 250 MHz─▶ bsp_axi4_ram (512 KiB UltraRAM)   DMA: card addresses 0x0..0x7FFFF
                         └AXI4-Lite (BAR 0)────▶ bsp_axil_demux ─▶ pcie_dma_regs  0x0000
-                                                             └▶ bsp_axil_drp ─▶ SYSMONE4  0x1000
+                                                             ├▶ bsp_axil_drp ─▶ SYSMONE4  0x1000
+                                                             └▶ eth_sfp_ports (SFP0, SFP1) 0x2000
 ```
 
 | Module | Role |
@@ -18,6 +20,9 @@ without changes.
 | [`bsp_axi4_ram`](../../lib/rtl/bsp_axi4_ram.sv) | AXI4 slave, 256-bit, UltraRAM |
 | [`bsp_axil_demux`](../../lib/rtl/bsp_axil_demux.sv), [`bsp_axil_drp`](../../lib/rtl/bsp_axil_drp.sv) | BAR 0 address decoding and SYSMON access |
 | [`pcie_dma_regs`](rtl/pcie_dma_regs.sv) | ID, scratch, LEDs, link status, 250 MHz cycle counter (register map in the file header) |
+| [`eth_sfp_ports`](../eth_sfp/rtl/eth_sfp_ports.sv) | the eth_sfp example's MAC, PCS, test frame generator and checker for both cages, 10G build; same register map as [eth_sfp](../eth_sfp/rtl/eth_sfp_regs.sv) |
+
+Version 1.1 added the Ethernet ports; the version register tells software which design it talks to.
 
 ## Build
 
@@ -68,6 +73,19 @@ instead: `as02dma test` runs the same checks from userspace.
 - Unaligned and random-length DMA transfers.
 
 It prints `PASS: pcie_dma` when every check passes.
+
+## Ethernet ports
+
+The register block at BAR 0 offset 0x2000 is the eth_sfp register map: generator enable, transceiver
+loopback and polarity, block lock and SFP status, and frame counters per cage. The browser interface
+[`sw/as02web`](../../sw/as02web) uses it for a loopback self-test and for a test against a NIC in the
+host. Measured with an Intel X520 on SFP0 ([log](../../docs/evidence/pcie_eth_x520.log)):
+
+- Loopback on both cages at 60, 1514 and 9000-byte frames: every frame received intact at line rate.
+- Card to X520 at 1514 and 9000 bytes: every frame counted by the NIC, no errors. At 60 bytes (14.9 M
+  frames/s) the X520 in a virtual machine drops frames without counting them, so that size cannot be
+  checked this way.
+- X520 to card: 100,000 frames at each size, all received good.
 
 ## Notes
 
